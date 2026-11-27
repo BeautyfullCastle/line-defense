@@ -48,6 +48,9 @@ namespace LineDefense.View.Ui
         [SerializeField] private Text _popPrefab;
         [SerializeField] private IconSet _icons;
 
+        /// <summary>UI 아이콘 모음입니다.</summary>
+        public IconSet Icons => _icons;
+
         private Func<FlyTarget, RectTransform> _resolve;
         private readonly List<Item> _items = new List<Item>();
         private readonly List<Pop> _pops = new List<Pop>();

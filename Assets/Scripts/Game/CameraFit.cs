@@ -52,8 +52,8 @@ namespace LineDefense.View
         /// <summary>현재 개척 크기와 UI 여백(픽셀)으로 카메라를 갱신합니다.</summary>
         public void Update(float halfWidth, float depth, float topPixels, float bottomPixels)
         {
-            ScreenWidth = Mathf.Max(1, Screen.width);
-            ScreenHeight = Mathf.Max(1, Screen.height);
+            ScreenWidth = Mathf.Max(1, Camera.pixelWidth);
+            ScreenHeight = Mathf.Max(1, Camera.pixelHeight);
             float stageHeight = Mathf.Max(1f, ScreenHeight - topPixels - bottomPixels);
             float worldAbove = Game.DenDistance + 50f, worldBelow = depth + 24f;
             PixelsPerUnit = Mathf.Min(ScreenWidth / (2f * (halfWidth + 30f)), stageHeight / (worldAbove + worldBelow));

@@ -66,34 +66,49 @@ namespace LineDefense.View.Ui
         /// <summary>캔버스 단위 하나가 차지하는 화면 픽셀 수입니다.</summary>
         public float ScaleFactor => _canvas.scaleFactor;
 
+        /// <summary>기획 PPT 화면입니다. 기존 화면 뷰는 상태만 갖고 보이지 않습니다.</summary>
+        public Proto.ProtoUi Proto
+        {
+            get; private set;
+        }
+
         /// <summary>뷰 사이 연결을 맺습니다. 다른 컴포넌트의 Awake 순서에 기대지 않도록 GameController가 먼저 부릅니다.</summary>
         public void Init()
         {
-            _fly.Init(Resolve);
-            _footer.Pending = kind => _fly.Pending(kind == BuildKind.Stable ? FlyTarget.Stable
-                : kind == BuildKind.Fort ? FlyTarget.Fort : FlyTarget.Warehouse);
+            _hud.gameObject.SetActive(false);
+            _footer.gameObject.SetActive(false);
+            Conceal(_config);
+            Conceal(_dialogue);
+            Conceal(_reward);
+            Conceal(_over);
+            Proto = LineDefense.View.Ui.Proto.ProtoUi.Create(this, _canvas, _labels.RegularFont, _labels.BoldFont, _fly.Icons);
+            _toast.Redirect = Proto.ShowNotice;
+            _fly.Init(Proto.FlyRect);
         }
 
-        private RectTransform Resolve(FlyTarget target)
+        // 새 화면은 따로 크기를 조절하는 루트 캔버스라 자식이 아니므로 함께 지움
+        private void OnDestroy()
         {
-            switch (target)
+            if (Proto != null)
             {
-                case FlyTarget.Gold:
-                    return _hud.GoldRect;
-                case FlyTarget.Wall:
-                    return _hud.WallRect;
-                case FlyTarget.Stable:
-                    return _footer.CountRect(BuildKind.Stable);
-                case FlyTarget.Fort:
-                    return _footer.CountRect(BuildKind.Fort);
-                case FlyTarget.Warehouse:
-                    return _footer.CountRect(BuildKind.Warehouse);
-                default:
-                    return _footer.InfoRect;
+                Destroy(Proto.gameObject);
             }
         }
 
-        /// <summary>화면 크기나 꼬리말 내용이 바뀌었을 때만 머리말, 꼬리말과 떠 있는 패널을 다시 배치합니다.</summary>
+        // 열림 상태와 대사 진행은 그대로 쓰므로 끄지 않고 투명하게 두고 입력만 막음
+        private static void Conceal(Component view)
+        {
+            if (!view.TryGetComponent(out CanvasGroup group))
+            {
+                group = view.gameObject.AddComponent<CanvasGroup>();
+            }
+
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+        }
+
+        /// <summary>화면 크기가 바뀌었을 때만 카메라 여백과 떠 있는 패널을 다시 배치합니다.</summary>
         public void UpdateLayout()
         {
             var rectTransform = (RectTransform)_canvas.transform;
@@ -104,7 +119,7 @@ namespace LineDefense.View.Ui
             }
 
             bool resized = !Mathf.Approximately(width, _width) || !Mathf.Approximately(height, _height) || !Mathf.Approximately(scaleFactor, _scaleFactor);
-            if (!resized && !_footer.NeedsLayout)
+            if (!resized)
             {
                 return;
             }
@@ -114,13 +129,9 @@ namespace LineDefense.View.Ui
             _scaleFactor = scaleFactor;
             CanvasWidth = width;
             CanvasHeight = height;
-            HeaderUnits = _hud.Layout(width);
-            float footerHeight = _footer.Layout(width);
-            HeaderPixels = HeaderUnits * scaleFactor;
-            FooterPixels = footerHeight * scaleFactor;
-            _config.Relayout(width, HeaderUnits);
-            _dialogue.Relayout(width, footerHeight);
-            _toast.SetTop(HeaderUnits);
+            HeaderPixels = Proto.HeaderPixels;
+            FooterPixels = Proto.FooterPixels;
+            HeaderUnits = HeaderPixels / scaleFactor;
             _cheat.SetTop(HeaderUnits);
         }
     }

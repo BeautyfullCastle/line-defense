@@ -14,6 +14,9 @@ namespace LineDefense.View.Ui
         private readonly List<Text> _pool = new List<Text>();
         private int _used;
 
+        public Font RegularFont => _regular;
+        public Font BoldFont => _bold;
+
         /// <summary>한 프레임의 배치를 시작합니다.</summary>
         public void Begin() => _used = 0;
 
