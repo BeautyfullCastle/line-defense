@@ -101,13 +101,13 @@ namespace CoreTests
         }
 
 
-        // 시트 "창고": 적재 6→18(1칸씩 12번), 연결 노선 2→5, 총비용 198 + 150
+        // 시트 "창고": 적재 6→18(1칸씩 12번), 연결 노선 3→6, 총비용 198 + 150
         [Fact]
         public void WarehouseLevelsFollowTheSheetTable()
         {
             var (game, _, _) = Build();
             var warehouse = game.Place(BuildKind.Warehouse, new Vec2(0f, 200f));
-            Assert.Equal(2, game.WarehouseLineLimit(warehouse));
+            Assert.Equal(3, game.WarehouseLineLimit(warehouse));
             Assert.Equal(6, game.WarehouseCapacity(warehouse));
 
             while (game.Upgrade(warehouse, UpgradeType.WarehouseCapacity) || game.Upgrade(warehouse, UpgradeType.WarehouseLines))
@@ -115,23 +115,27 @@ namespace CoreTests
             }
 
             Assert.Equal(18, game.WarehouseCapacity(warehouse));
-            Assert.Equal(5, game.WarehouseLineLimit(warehouse));
+            Assert.Equal(6, game.WarehouseLineLimit(warehouse));
             Assert.Equal(348f, 10000f - game.Gold);
         }
 
         [Fact]
-        public void WarehouseRefusesAThirdLineUntilUpgraded()
+        public void WarehouseRefusesAFourthLineUntilUpgraded()
         {
             var (game, _, first) = Build();
             var warehouse = game.Place(BuildKind.Warehouse, new Vec2(0f, 200f));
             var second = game.LineById(game.Place(BuildKind.Stable, new Vec2(-100f, 100f)).LineId);
             var third = game.LineById(game.Place(BuildKind.Stable, new Vec2(100f, 100f)).LineId);
+            game.CheatAddTokens();
+            var fourth = game.LineById(game.Place(BuildKind.Stable, new Vec2(200f, 200f)).LineId);
             Assert.Null(game.DragTo(first, LineEnd.Tail, warehouse));
             Assert.Null(game.DragTo(second, LineEnd.Tail, warehouse));
 
-            Assert.False(game.CanJoin(third, warehouse));
+            Assert.Null(game.DragTo(third, LineEnd.Tail, warehouse));
+
+            Assert.False(game.CanJoin(fourth, warehouse));
             Assert.True(game.Upgrade(warehouse, UpgradeType.WarehouseLines));
-            Assert.True(game.CanJoin(third, warehouse));
+            Assert.True(game.CanJoin(fourth, warehouse));
         }
 
         // 시트 "요새": 두 업그레이드 총비용 600, 공격력 Lv5 525, 식량 간격 3.2초, 공격 간격 0.25초

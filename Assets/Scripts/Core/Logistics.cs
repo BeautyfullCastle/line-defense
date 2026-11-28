@@ -525,7 +525,7 @@ namespace LineDefense.Core
                     if (targetPoint.NodeId >= 0)
                     {
                         Serve(line, cart, NodeById(targetPoint.NodeId));
-                        cart.Dwell = CartDwell(line);
+                        cart.Dwell = DwellAt(line, NodeById(targetPoint.NodeId));
                     }
                     int nextIndex = cart.PointIndex + cart.Direction;
                     if (line.Loop)

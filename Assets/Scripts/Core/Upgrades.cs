@@ -167,6 +167,10 @@ namespace LineDefense.Core
         /// <summary>노선 마차가 정거장에서 멈추는 시간(초)입니다.</summary>
         public float CartDwell(Line line) => Balance.DWELL / (1f + Balance.STB_DWELL_STEP * StableLevel(line, UpgradeType.CartDwell));
 
+        /// <summary>마차가 이 정거장에서 멈추는 시간(초)입니다. 창고에서는 WH_DWELL_RATE만큼 줄어듭니다.</summary>
+        public float DwellAt(Line line, Node stop) =>
+            CartDwell(line) * (stop != null && stop.Type == NodeType.Warehouse ? MathF.Max(0f, Balance.WH_DWELL_RATE) : 1f);
+
         /// <summary>창고의 총 보관 칸 수입니다.</summary>
         public int WarehouseCapacity(Node warehouse) => RoundToInt(Balance.WH_BASE_CAP + Balance.WH_CAP_STEP * warehouse.StorageLevel);
 

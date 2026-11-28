@@ -27,7 +27,7 @@ namespace LineDefense.Core
     public sealed class Balance
     {
         // 시작 상태
-        public float START_STABLE = 2f, START_FORT = 2f, START_WAREHOUSE = 0f, START_GOLD = 0f;
+        public float START_STABLE = 2f, START_FORT = 2f, START_WAREHOUSE = 1f, START_GOLD = 0f;
         // 마차
         public float CART_BASE_SPEED = 64f, CART_BASE_CAP = 4f, DWELL = .45f, LINE_START_CARTS = 1f;
         // 요새
@@ -37,7 +37,9 @@ namespace LineDefense.Core
         // 생산 건물
         public float PROD_RATE = 9.5f, PROD_CAP = 4f, PRODUCER_EVERY = 48f;
         // 창고
-        public float WH_BASE_CAP = 6f, WH_BASE_LINES = 2f, WH_RESERVE = .5f, WH_MIN_TRANSFER = 1f;
+        public float WH_BASE_CAP = 6f, WH_BASE_LINES = 3f, WH_RESERVE = .5f, WH_MIN_TRANSFER = 1f;
+        // 창고에서 멈추는 시간의 배율. 한 번 거치는 손해를 줄여 줌
+        public float WH_DWELL_RATE = .5f;
         // 성벽
         public float WALL_HP = 100f, WALL_UP = 20f, WALL_REPAIR = 40f;
         // 몬스터
