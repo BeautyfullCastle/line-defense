@@ -131,7 +131,7 @@ namespace LineDefense.Core
         /// </summary>
         private int[] CartTargets(Line line, Cart cart, Node producer)
         {
-            int capacity = CartCapacity(line);
+            int capacity = CartCapacity(cart);
             var available = new[] { cart.Food, cart.Weapon };
             available[(int)ProductOf(producer)] += producer.Stock;
             // 다음 요새나 창고에 닿기 전에 지나는 생산 건물에서 더 실을 수 있음. 가는 동안 1개쯤 더 만들어진다고 봄

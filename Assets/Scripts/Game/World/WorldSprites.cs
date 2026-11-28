@@ -129,7 +129,6 @@ namespace LineDefense.View
                 }
 
                 var color = Palette.LineColor(line.ColorIndex);
-                int capacity = game.CartCapacity(line);
                 foreach (var cart in line.Carts)
                 {
                     if (!_carts.TryGetValue(cart, out var view))
@@ -139,7 +138,7 @@ namespace LineDefense.View
                         _carts[cart] = view;
                     }
                     view.Stamp = _frame;
-                    view.Sync(cart, color, capacity);
+                    view.Sync(cart, color, game.CartCapacity(cart));
                 }
             }
             _goneCarts.Clear();

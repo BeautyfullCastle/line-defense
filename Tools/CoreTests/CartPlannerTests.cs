@@ -52,7 +52,7 @@ namespace CoreTests
 
             Assert.True(cart.Food > 0, "food " + cart.Food);
             Assert.True(cart.Weapon > 0, "weapon " + cart.Weapon);
-            Assert.True(cart.Food + cart.Weapon <= game.CartCapacity(game.Lines[0]));
+            Assert.True(cart.Food + cart.Weapon <= game.CartCapacity(game.Lines[0].Carts[0]));
         }
 
         [Fact]
@@ -77,7 +77,7 @@ namespace CoreTests
 
             RunUntil(game, () => farm.Stock < 4);
 
-            Assert.Equal(game.CartCapacity(game.Lines[0]), cart.Food);
+            Assert.Equal(game.CartCapacity(game.Lines[0].Carts[0]), cart.Food);
         }
 
         [Fact]
@@ -91,7 +91,7 @@ namespace CoreTests
             RunUntil(game, () => farm.Stock < 4);
 
             // 노선에 대장간도 있지만 창고 너머라서 식량 자리를 절반으로 줄이지 않음
-            Assert.Equal(game.CartCapacity(game.Lines[0]), cart.Food);
+            Assert.Equal(game.CartCapacity(game.Lines[0].Carts[0]), cart.Food);
         }
 
         [Fact]
@@ -156,8 +156,8 @@ namespace CoreTests
 
                     foreach (var (line, cart) in game.Lines.SelectMany(owner => owner.Carts.Select(item => (owner, item))))
                     {
-                        Assert.InRange(cart.Food, 0, game.CartCapacity(line));
-                        Assert.InRange(cart.Weapon, 0, game.CartCapacity(line) - cart.Food);
+                        Assert.InRange(cart.Food, 0, game.CartCapacity(cart));
+                        Assert.InRange(cart.Weapon, 0, game.CartCapacity(cart) - cart.Food);
                     }
                 }
             }

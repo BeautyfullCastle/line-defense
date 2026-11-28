@@ -9,8 +9,6 @@ namespace LineDefense.View.Ui.Proto
     public sealed partial class ProtoUi
     {
         private const float CellWidth = 59.5f, CellHeight = 49f;
-        // 마구간 패널에 보여 주는 마차 수
-        private const int ShownCarts = 2;
         private const string LockedUpgradeText = "업그레이드 권한이 없습니다. 정부에서 권한이 부여되길 기다리세요.";
 
         private enum CellState
@@ -20,6 +18,19 @@ namespace LineDefense.View.Ui.Proto
 
         private RectTransform _detail;
         private int _detailSignature;
+        private int _shownCart, _shownCartStable;
+
+        // 마구간 패널에 보여 주는 마차 번호. 다른 마구간을 고르면 첫 마차부터 봄
+        private int ShownCartIndex(Node stable, Line line)
+        {
+            if (_shownCartStable != stable.Id)
+            {
+                _shownCartStable = stable.Id;
+                _shownCart = 0;
+            }
+
+            return Mathf.Clamp(_shownCart, 0, Mathf.Max(0, line.Carts.Count - 1));
+        }
 
         private void BuildDetail()
         {
@@ -54,7 +65,7 @@ namespace LineDefense.View.Ui.Proto
             hash.Add(node.Type == NodeType.Warehouse ? node.Weapon : 0);
             foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
             {
-                if (Game.UpgradeOwner(type) == node.Type)
+                if (!Game.IsPerCart(type) && Game.UpgradeOwner(type) == node.Type)
                 {
                     int level = Game.UpgradeLevel(node, type);
                     hash.Add(level);
@@ -67,10 +78,19 @@ namespace LineDefense.View.Ui.Proto
             {
                 var line = _game.LineById(node.LineId);
                 hash.Add(line?.Carts.Count ?? 0);
-                for (int i = 0; line != null && i < Mathf.Min(ShownCarts, line.Carts.Count); i++)
+                if (line != null && line.Carts.Count > 0)
                 {
-                    hash.Add(line.Carts[i].Food);
-                    hash.Add(line.Carts[i].Weapon);
+                    int shownIndex = ShownCartIndex(node, line);
+                    var shown = line.Carts[shownIndex];
+                    hash.Add(shownIndex);
+                    hash.Add(shown.Food);
+                    hash.Add(shown.Weapon);
+                    hash.Add(_game.MaxUpgradeLevel(UpgradeType.CartCapacity));
+                    hash.Add(_game.Gold >= _game.CartCapacityCost(shown));
+                    foreach (var cart in line.Carts)
+                    {
+                        hash.Add(cart.CapacityLevel);
+                    }
                 }
 
                 hash.Add(line?.Loop ?? false);
@@ -146,9 +166,12 @@ namespace LineDefense.View.Ui.Proto
             Bind(_detailBindings, () => SetText(remaining, $"미사용 마차 {_game.CartTokens}대 남음"));
 
             var loads = Section(root, 417f, 450f, "마차 적재 현황");
-            BuildCartLoads(loads, node, line);
-            string shown = line.Carts.Count > ShownCarts ? $"{line.Carts.Count}대 중 {ShownCarts}대 표시" : "알아서 골라 싣습니다";
-            _kit.Label(root, 617f, 17f, 249f, 30f, shown, 13, ProtoKit.Edge, TextAnchor.MiddleRight);
+            if (line.Carts.Count > 0)
+            {
+                int shownIndex = ShownCartIndex(node, line);
+                BuildCartTabs(root, line, shownIndex);
+                BuildCartLoads(loads, line.Carts[shownIndex]);
+            }
 
             var upgrades = Section(root, 891f, 568f, "마구간 강화");
             BuildUpgradeGrid(upgrades, 38f, node, UpgradeType.CartSpeed, ProtoKit.Amber);
@@ -185,71 +208,74 @@ namespace LineDefense.View.Ui.Proto
                 $"왼쪽 적재 {_game.WarehouseCapacity(node)} · 오른쪽 연결 노선 {_game.LineCountWith(node.Id)}/{_game.WarehouseLineLimit(node)}"));
         }
 
-        // 마차 한 대가 한 줄. 칸에 자원 종류는 없고 지금 실은 짐만 보임. 적재량 뒤의 가격 칸을 사면 이 노선 마차의 칸수가 늘어남
-        private void BuildCartLoads(Transform tray, Node stable, Line line)
+        // 마차마다의 탭. 고른 마차의 적재 칸과 칸수 업그레이드만 아래에 보임
+        private void BuildCartTabs(Transform root, Line line, int shownIndex)
         {
-            int capacity = _game.CartCapacity(line);
-            int step = Mathf.Max(1, Mathf.RoundToInt(_game.Balance.STB_CAP_STEP));
-            int columns = Mathf.Max(7, capacity + step);
-            float cellWidth = Mathf.Min(CellWidth, 420f / columns);
-            float left = (450f - cellWidth * columns) * 0.5f;
-            for (int row = 0; row < ShownCarts; row++)
+            const float Left = 592f, Width = 275f, Gap = 4f;
+            int count = line.Carts.Count;
+            float tabWidth = Mathf.Min(88f, (Width - Gap * (count - 1)) / count);
+            float x = Left + Width - (tabWidth + Gap) * count + Gap;
+            for (int i = 0; i < count; i++)
             {
-                var cart = row < line.Carts.Count ? line.Carts[row] : null;
-                float y = 15f + row * CellHeight;
-                for (int column = 0; column < capacity; column++)
-                {
-                    var state = cart == null ? CellState.Empty
-                        : column < cart.Food ? CellState.Food
-                        : column < cart.Food + cart.Weapon ? CellState.Weapon : CellState.Empty;
-                    Cell(tray, left + column * cellWidth, y, cellWidth, state, null, false, null, "CartLoadCell");
-                }
-
-                BuildPurchaseCells(tray, left + capacity * cellWidth, y, cellWidth, columns - capacity, step, stable, UpgradeType.CartCapacity);
+                int index = i;
+                // 탭이 좁으면 번호만 보임
+                string title = tabWidth >= 62f ? $"{i + 1}호차 {_game.CartCapacity(line.Carts[i])}칸" : (i + 1).ToString();
+                bool selected = i == shownIndex;
+                _kit.TextButton(root, x + i * (tabWidth + Gap), 19f, tabWidth, 28f, title, 12,
+                    selected ? ProtoKit.Amber : ProtoKit.Tray, ProtoKit.Dark, () => _shownCart = index, "CartTab" + i, 5);
             }
         }
 
-        // 가진 칸 뒤에 다음 레벨에서 늘어날 칸을 가격 칸 하나로 보이고, 그 뒤는 잠긴 칸
-        private void BuildPurchaseCells(Transform tray, float x, float y, float cellWidth, int count, int gained, Node node, UpgradeType type)
+        // 마차 한 대의 적재 칸. 칸에 자원 종류는 없고 지금 실은 짐만 보임. 가격 칸을 사면 이 마차의 칸수만 늘어남
+        private void BuildCartLoads(Transform tray, Cart cart)
         {
-            int level = Game.UpgradeLevel(node, type);
-            int used = 0;
-            if (level < _game.MaxUpgradeLevel(type) && gained > 0)
-            {
-                used = Mathf.Min(gained, count);
-                int cost = _game.UpgradeCost(type, level);
-                Cell(tray, x, y, cellWidth * used, CellState.Price, cost + "G", _game.Gold < cost, () => Upgrade(node, type), "Buy" + type);
-            }
-
-            for (int i = used; i < count; i++)
-            {
-                Cell(tray, x + i * cellWidth, y, cellWidth, CellState.Locked, null, false, () => ShowNotice(LockedUpgradeText), "LockedCell");
-            }
+            int cost = _game.CartCapacityCost(cart);
+            int levelsLeft = _game.MaxUpgradeLevel(UpgradeType.CartCapacity) - cart.CapacityLevel;
+            BuildCapacityGrid(tray, 450f, 7, _game.CartCapacity(cart), levelsLeft, _game.Balance.STB_CAP_STEP, cost,
+                () => Buy(cost, () => _game.UpgradeCart(cart)), "BuyCartCapacity",
+                index => LoadState(index, cart.Food, cart.Weapon));
         }
 
-        // 창고 보관량 칸을 두 줄에 이어서 놓음. 칸에 자원 종류는 없고 보관한 것만 보임. 보관량 뒤의 가격 칸을 사면 적재 수량이 늘어남
+        // 창고의 보관 칸. 가격 칸을 사면 적재 수량이 늘어남
         private void BuildStorage(Transform tray, float trayWidth, Node warehouse)
         {
-            int capacity = _game.WarehouseCapacity(warehouse);
-            int step = Mathf.Max(1, Mathf.RoundToInt(_game.Balance.WH_CAP_STEP));
-            int columns = Mathf.Max(11, Mathf.CeilToInt((capacity + step) / 2f));
+            const UpgradeType Type = UpgradeType.WarehouseCapacity;
+            int levelsLeft = _game.MaxUpgradeLevel(Type) - Game.UpgradeLevel(warehouse, Type);
+            BuildCapacityGrid(tray, trayWidth, 11, _game.WarehouseCapacity(warehouse), levelsLeft, _game.Balance.WH_CAP_STEP,
+                _game.UpgradeCost(Type, Game.UpgradeLevel(warehouse, Type)), () => Upgrade(warehouse, Type), "Buy" + Type,
+                index => LoadState(index, warehouse.Food, warehouse.Weapon));
+        }
+
+        private static CellState LoadState(int index, int food, int weapon) =>
+            index < food ? CellState.Food : index < food + weapon ? CellState.Weapon : CellState.Empty;
+
+        // 한 열에 두 칸씩, 위에서 아래, 왼쪽에서 오른쪽 순서로 놓음. 가진 칸 다음은 가격 칸이고 나머지는 잠긴 칸
+        private void BuildCapacityGrid(Transform tray, float trayWidth, int minColumns, int capacity, int levelsLeft, float stepValue,
+            int cost, Action buy, string buyName, Func<int, CellState> ownedState)
+        {
+            int step = Mathf.Max(1, Mathf.RoundToInt(stepValue));
+            levelsLeft = Mathf.Max(0, levelsLeft);
+            // 지금 살 수 있는 최대까지의 칸수. 열 수를 여기에 맞춰 두면 살 때마다 칸 크기가 바뀌지 않음
+            int reachable = capacity + levelsLeft * step;
+            int columns = Mathf.Max(minColumns, Mathf.CeilToInt(reachable / 2f));
             float cellWidth = Mathf.Min(CellWidth, (trayWidth - 30f) / columns);
             float left = (trayWidth - cellWidth * columns) * 0.5f;
-            for (int i = 0; i < capacity; i++)
+            for (int i = 0; i < columns * 2; i++)
             {
-                var state = i < warehouse.Food ? CellState.Food : i < warehouse.Food + warehouse.Weapon ? CellState.Weapon : CellState.Empty;
-                Cell(tray, left + i % columns * cellWidth, 15f + i / columns * CellHeight, cellWidth, state, null, false, null, "StorageCell");
-            }
-
-            // 가격 칸이 줄 끝에 걸리면 다음 줄에 나눠 놓음
-            int index = capacity, gain = step;
-            for (int row = index / columns; row < 2; row++)
-            {
-                int column = index - row * columns, count = columns - column;
-                BuildPurchaseCells(tray, left + column * cellWidth, 15f + row * CellHeight, cellWidth, count, gain,
-                    warehouse, UpgradeType.WarehouseCapacity);
-                gain = Mathf.Max(0, gain - count);
-                index += count;
+                float x = left + i / 2 * cellWidth, y = 15f + i % 2 * CellHeight;
+                if (i < capacity)
+                {
+                    Cell(tray, x, y, cellWidth, ownedState(i), null, false, null, "OwnedCell");
+                }
+                else if (levelsLeft > 0 && i < capacity + step)
+                {
+                    Cell(tray, x, y, cellWidth, CellState.Price, cost + "G", _game.Gold < cost, buy, buyName);
+                }
+                else
+                {
+                    string message = i < reachable ? "앞 칸부터 구매할 수 있습니다" : LockedUpgradeText;
+                    Cell(tray, x, y, cellWidth, CellState.Locked, null, false, () => ShowNotice(message), "LockedCell");
+                }
             }
         }
 
@@ -330,8 +356,13 @@ namespace LineDefense.View.Ui.Proto
 
         private void Upgrade(Node node, UpgradeType type)
         {
-            int cost = _game.UpgradeCost(type, Game.UpgradeLevel(node, type));
-            if (_game.Upgrade(node, type))
+            Buy(_game.UpgradeCost(type, Game.UpgradeLevel(node, type)), () => _game.Upgrade(node, type));
+        }
+
+        // 업그레이드를 사 보고, 샀으면 연출을, 골드가 모자라면 알림을 보임
+        private void Buy(int cost, Func<bool> purchase)
+        {
+            if (purchase())
             {
                 ShowGoldSpent(cost);
                 PlayUpgradeEffect(cost);

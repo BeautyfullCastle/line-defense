@@ -83,7 +83,7 @@ namespace CoreTests
             var delivery = world.Route(-150f, 300f, world.Warehouse, fort);
             world.Warehouse.Weapon = 6;
             var cart = delivery.Carts[0];
-            cart.Food = world.Game.CartCapacity(delivery);
+            cart.Food = world.Game.CartCapacity(cart);
 
             for (int step = 0; step < 400 && cart.Weapon == 0; step++)
             {
@@ -122,7 +122,7 @@ namespace CoreTests
                 {
                     foreach (var cart in line.Carts)
                     {
-                        Assert.InRange(cart.Food + cart.Weapon, 0, world.Game.CartCapacity(line));
+                        Assert.InRange(cart.Food + cart.Weapon, 0, world.Game.CartCapacity(cart));
                     }
                 }
 

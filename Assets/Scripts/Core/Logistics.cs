@@ -13,7 +13,7 @@ namespace LineDefense.Core
         /// <summary>요새가 더 받을 수 있는 실수요입니다. 예약분은 뺍니다.</summary>
         private int NeedOf(Node fort, Res resource) => Math.Max(0, FortCap - fort.Get(resource) - fort.Reserved(resource));
 
-        private int CartRoom(Line line, Cart cart) => Math.Max(0, CartCapacity(line) - cart.Food - cart.Weapon);
+        private int CartRoom(Cart cart) => Math.Max(0, CartCapacity(cart) - cart.Food - cart.Weapon);
 
         private int PlanOf(Cart cart, Node fort, Res resource) =>
             cart.Plan != null && cart.Plan.TryGetValue(fort.Id, out var planAmounts) ? planAmounts[(int)resource] : 0;
@@ -250,7 +250,7 @@ namespace LineDefense.Core
                         progressed = true;
                     }
 
-                    if (CanTake(resource) && CartRoom(line, cart) > 0)
+                    if (CanTake(resource) && CartRoom(cart) > 0)
                     {
                         Move(resource, -1);
                         moved++;
@@ -287,7 +287,7 @@ namespace LineDefense.Core
             int moved = 0;
             bool full = false;
             cart.TransferFood = cart.TransferWeapon = 0;
-            int capacity = CartCapacity(line);
+            int capacity = CartCapacity(cart);
             var pool = new[] { here.Food + cart.Food, here.Weapon + cart.Weapon };
             var fortShare = AllocateToForts(cart, segment.forts, capacity, pool);   // 3. 요새 몫
             var transfer = new int[2];
@@ -443,7 +443,7 @@ namespace LineDefense.Core
 
                 var resource = ProductOf(node);
                 int target = CartTargets(line, cart, node)[(int)resource];
-                int take = Math.Max(0, Math.Min(Math.Min(target - cart.Get(resource), CartRoom(line, cart)), node.Stock));
+                int take = Math.Max(0, Math.Min(Math.Min(target - cart.Get(resource), CartRoom(cart)), node.Stock));
                 node.Stock -= take;
                 cart.Add(resource, take);
             }

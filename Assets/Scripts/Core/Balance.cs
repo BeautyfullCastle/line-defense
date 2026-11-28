@@ -50,10 +50,10 @@ namespace LineDefense.Core
         // 골드
         public float GOLD_PER_KILL = 2f;
         // 건물별 업그레이드. STEP 레벨당 변화, MAX 기본 최대 레벨, COST 1레벨 비용, COSTUP 레벨당 비용 증가, SIDE 부가 레벨당 변화
-        public float STB_CAP_STEP = 2f, STB_CAP_MAX = 4f, STB_CAP_COST = 20f, STB_CAP_COSTUP = 20f;
+        public float STB_CAP_STEP = 1f, STB_CAP_MAX = 8f, STB_CAP_COST = 18f, STB_CAP_COSTUP = 2f;
         public float STB_SPEED_STEP = .25f, STB_SPEED_MAX = 4f, STB_SPEED_COST = 20f, STB_SPEED_COSTUP = 20f;
         public float STB_DWELL_STEP = .25f, STB_DWELL_MAX = 4f, STB_DWELL_COST = 15f, STB_DWELL_COSTUP = 15f;
-        public float WH_CAP_STEP = 3f, WH_CAP_MAX = 4f, WH_CAP_COST = 20f, WH_CAP_COSTUP = 20f;
+        public float WH_CAP_STEP = 1f, WH_CAP_MAX = 12f, WH_CAP_COST = 11f, WH_CAP_COSTUP = 1f;
         public float WH_LINES_STEP = 1f, WH_LINES_MAX = 3f, WH_LINES_COST = 25f, WH_LINES_COSTUP = 25f;
         public float FORT_ATK_UP_STEP = .5f, FORT_ATK_UP_SIDE = .3f, FORT_ATK_UP_MAX = 5f, FORT_ATK_UP_COST = 20f, FORT_ATK_UP_COSTUP = 20f;
         public float FORT_SPD_UP_STEP = .4f, FORT_SPD_UP_SIDE = 0f, FORT_SPD_UP_MAX = 5f, FORT_SPD_UP_COST = 20f, FORT_SPD_UP_COSTUP = 20f;

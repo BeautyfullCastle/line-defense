@@ -48,8 +48,8 @@ namespace LineDefense.Core
         public float Ammo, Cooldown, FoodTimer, Morale;
         public int AttackLevel, SpeedLevel;
 
-        // 마굿간(그 노선 마차 전부에 적용)과 창고의 업그레이드 레벨
-        public int CartCapacityLevel, CartSpeedLevel, CartDwellLevel, StorageLevel, LinesLevel;
+        // 마굿간(이동 속도·상하차는 그 노선 마차 전부에 적용)과 창고의 업그레이드 레벨
+        public int CartSpeedLevel, CartDwellLevel, StorageLevel, LinesLevel;
         public int ReservedFood, ReservedWeapon;
 
         public int Get(Res resource) => resource == Res.Food ? Food : Weapon;
@@ -90,6 +90,8 @@ namespace LineDefense.Core
         public float Dwell;
         public int Food, Weapon;
         public float Angle;
+        /// <summary>이 마차의 칸수 업그레이드 레벨입니다. 마차마다 따로 올립니다.</summary>
+        public int CapacityLevel;
         /// <summary>도착 창고로 옮기는 중인 짐의 양입니다.</summary>
         public int TransferFood, TransferWeapon;
 

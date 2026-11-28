@@ -30,8 +30,9 @@ namespace LineDefense.View
             // 칸에 자원 종류는 없음. 실은 짐은 자원 모양으로, 빈 자리는 작고 흐린 점으로 보임
             for (int i = 0; i < capacity; i++)
             {
-                float x = -cartWidth / 2f + 2f + Cell / 2f + (i % cols) * Cell;
-                float y = -cartHeight / 2f + 2f + Cell / 2f + (i / cols) * Cell;
+                // 한 열에 두 칸씩, 위에서 아래 순서로 채움
+                float x = -cartWidth / 2f + 2f + Cell / 2f + (i / 2) * Cell;
+                float y = -cartHeight / 2f + 2f + Cell / 2f + (i % 2) * Cell;
                 if (i < cart.Food + cart.Weapon)
                 {
                     _pips.Slot(i < cart.Food ? Res.Food : Res.Weapon, x, y, true, 2.7f, Palette.Ground);

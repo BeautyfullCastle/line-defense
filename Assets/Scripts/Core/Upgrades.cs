@@ -2,16 +2,19 @@ using System;
 
 namespace LineDefense.Core
 {
-    /// <summary>골드로 건물마다 따로 올리는 업그레이드입니다.</summary>
+    /// <summary>골드로 올리는 업그레이드입니다. 마차 칸수는 마차마다, 나머지는 건물마다 따로 올립니다.</summary>
     public enum UpgradeType
     {
         CartCapacity, CartSpeed, CartDwell, WarehouseCapacity, WarehouseLines, FortAttack, FortSpeed
     }
 
-    // 건물별 업그레이드의 레벨, 비용, 최대 레벨과 레벨에 따른 수치
+    // 업그레이드의 레벨, 비용, 최대 레벨과 레벨에 따른 수치
     public sealed partial class Game
     {
-        /// <summary>업그레이드를 올릴 수 있는 건물 종류입니다.</summary>
+        /// <summary>건물이 아니라 마차마다 올리는 업그레이드인지입니다. <see cref="UpgradeCart"/>로 올립니다.</summary>
+        public static bool IsPerCart(UpgradeType type) => type == UpgradeType.CartCapacity;
+
+        /// <summary>업그레이드를 올리는 건물 종류입니다. 마차 업그레이드는 그 마차의 마굿간입니다.</summary>
         public static NodeType UpgradeOwner(UpgradeType type) =>
             type <= UpgradeType.CartDwell ? NodeType.Stable : type <= UpgradeType.WarehouseLines ? NodeType.Warehouse : NodeType.Fort;
 
@@ -21,7 +24,7 @@ namespace LineDefense.Core
             switch (type)
             {
                 case UpgradeType.CartCapacity:
-                    return node.CartCapacityLevel;
+                    return 0;    // 마차가 따로 가짐
                 case UpgradeType.CartSpeed:
                     return node.CartSpeedLevel;
                 case UpgradeType.CartDwell:
@@ -94,7 +97,7 @@ namespace LineDefense.Core
         /// <summary>골드로 건물을 한 단계 올립니다. 건물 종류가 다르거나, 최대 레벨이거나, 골드가 모자라면 false입니다.</summary>
         public bool Upgrade(Node node, UpgradeType type)
         {
-            if (node == null || node.Type != UpgradeOwner(type))
+            if (node == null || IsPerCart(type) || node.Type != UpgradeOwner(type))
             {
                 return false;
             }
@@ -108,9 +111,6 @@ namespace LineDefense.Core
             Gold -= cost;
             switch (type)
             {
-                case UpgradeType.CartCapacity:
-                    node.CartCapacityLevel++;
-                    break;
                 case UpgradeType.CartSpeed:
                     node.CartSpeedLevel++;
                     break;
@@ -142,8 +142,24 @@ namespace LineDefense.Core
             return stable == null ? 0 : UpgradeLevel(stable, type);
         }
 
-        /// <summary>노선 마차의 총 적재량입니다.</summary>
-        public int CartCapacity(Line line) => RoundToInt(Balance.CART_BASE_CAP + Balance.STB_CAP_STEP * StableLevel(line, UpgradeType.CartCapacity));
+        /// <summary>마차의 총 적재량입니다.</summary>
+        public int CartCapacity(Cart cart) => RoundToInt(Balance.CART_BASE_CAP + Balance.STB_CAP_STEP * cart.CapacityLevel);
+
+        /// <summary>마차의 다음 칸수 업그레이드 비용입니다.</summary>
+        public int CartCapacityCost(Cart cart) => UpgradeCost(UpgradeType.CartCapacity, cart.CapacityLevel);
+
+        /// <summary>골드로 이 마차의 칸수만 한 단계 올립니다. 최대 레벨이거나 골드가 모자라면 false입니다.</summary>
+        public bool UpgradeCart(Cart cart)
+        {
+            if (cart == null || cart.CapacityLevel >= MaxUpgradeLevel(UpgradeType.CartCapacity) || Gold < CartCapacityCost(cart))
+            {
+                return false;
+            }
+
+            Gold -= CartCapacityCost(cart);
+            cart.CapacityLevel++;
+            return true;
+        }
 
         /// <summary>노선 마차의 이동 속도입니다.</summary>
         public float CartSpeed(Line line) => Balance.CART_BASE_SPEED * (1f + Balance.STB_SPEED_STEP * StableLevel(line, UpgradeType.CartSpeed));

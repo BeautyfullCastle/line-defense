@@ -22,7 +22,8 @@ namespace LineDefense.View
             int weaponWanted = Mathf.Max(0, game.WarehouseTarget(node, Res.Weapon) - node.Weapon);
             for (int i = 0; i < total; i++)
             {
-                float slotX = 23f + (i % 3) * 8f, slotY = -9f + (i / 3) * 8f;
+                // 한 열에 두 칸씩, 위에서 아래 순서로 채움
+                float slotX = 23f + (i / 2) * 8f, slotY = -4f + (i % 2) * 8f;
                 // 보관한 것 먼저, 그다음 모자란 것, 나머지는 빈 자리
                 int empty = i - node.Food - node.Weapon;
                 if (i < node.Food + node.Weapon)

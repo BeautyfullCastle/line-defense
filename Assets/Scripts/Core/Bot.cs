@@ -526,8 +526,8 @@ namespace LineDefense.Core
         }
 
         /// <summary>
-        /// 노선에 이어진 건물 중 레벨이 가장 낮은 업그레이드부터 올림. 레벨이 같으면 요새, 마굿간, 창고 순서이고
-        /// 요새는 공격력, 마굿간은 칸수를 먼저 올림
+        /// 노선에 이어진 건물과 마차 중 레벨이 가장 낮은 업그레이드부터 올림. 레벨이 같으면 요새, 마차·마굿간, 창고 순서이고
+        /// 요새는 공격력, 그다음은 마차 칸수를 먼저 올림
         /// </summary>
         private void SpendGold()
         {
@@ -553,7 +553,7 @@ namespace LineDefense.Core
                         var type = s_spendOrder[order];
                         int level = Game.UpgradeLevel(node, type);
                         int rank = level * s_spendOrder.Length + order;
-                        if (Game.UpgradeOwner(type) == node.Type && level < _game.MaxUpgradeLevel(type) && rank < pickRank)
+                        if (!Game.IsPerCart(type) && Game.UpgradeOwner(type) == node.Type && level < _game.MaxUpgradeLevel(type) && rank < pickRank)
                         {
                             pickRank = rank;
                             pick = node;
@@ -561,7 +561,30 @@ namespace LineDefense.Core
                         }
                     }
                 }
-                if (pick == null || !_game.Upgrade(pick, pickType))
+
+                // 마차 칸수는 마차마다 올림. 요새가 있는 노선의 마차만 봄
+                Cart pickCart = null;
+                int capacityOrder = Array.IndexOf(s_spendOrder, UpgradeType.CartCapacity);
+                foreach (var line in _game.Lines)
+                {
+                    if (FortCount(line) == 0)
+                    {
+                        continue;
+                    }
+
+                    foreach (var cart in line.Carts)
+                    {
+                        int rank = cart.CapacityLevel * s_spendOrder.Length + capacityOrder;
+                        if (cart.CapacityLevel < _game.MaxUpgradeLevel(UpgradeType.CartCapacity) && rank < pickRank)
+                        {
+                            pickRank = rank;
+                            pickCart = cart;
+                        }
+                    }
+                }
+
+                bool bought = pickCart != null ? _game.UpgradeCart(pickCart) : pick != null && _game.Upgrade(pick, pickType);
+                if (!bought)
                 {
                     return;
                 }

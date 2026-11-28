@@ -32,12 +32,12 @@ namespace CoreTests
             return (game, stable, game.LineById(stable.LineId));
         }
 
-        // 시트 "마굿간·마차" 레벨표: 칸수 4→12, 속도 64→128, 상하차 0.45→0.225, 총비용 550
+        // 시트 "마굿간·마차": 속도 64→128, 상하차 0.45→0.225. 두 업그레이드 총비용 200 + 150
         [Fact]
         public void StableLevelsFollowTheSheetTable()
         {
             var (game, stable, line) = Build();
-            foreach (var type in new[] { UpgradeType.CartCapacity, UpgradeType.CartSpeed, UpgradeType.CartDwell })
+            foreach (var type in new[] { UpgradeType.CartSpeed, UpgradeType.CartDwell })
             {
                 while (game.Upgrade(stable, type))
                 {
@@ -46,25 +46,62 @@ namespace CoreTests
                 Assert.Equal(4, Game.UpgradeLevel(stable, type));
             }
 
-            Assert.Equal(12, game.CartCapacity(line));
             Assert.Equal(128f, game.CartSpeed(line), 3);
             Assert.Equal(.225f, game.CartDwell(line), 3);
-            Assert.Equal(550f, 10000f - game.Gold);
+            Assert.Equal(350f, 10000f - game.Gold);
         }
 
         [Fact]
-        public void StableUpgradesApplyOnlyToTheirOwnLine()
+        public void EachCapacityUpgradeAddsExactlyOneCell()
         {
-            var (game, stable, line) = Build();
-            var other = game.Place(BuildKind.Stable, new Vec2(200f, 300f));
+            var (game, _, line) = Build();
+            var cart = line.Carts[0];
+            var warehouse = game.Place(BuildKind.Warehouse, new Vec2(0f, 200f));
+            for (int cells = 5; cells <= 12; cells++)
+            {
+                Assert.True(game.UpgradeCart(cart));
+                Assert.Equal(cells, game.CartCapacity(cart));
+            }
 
-            Assert.True(game.Upgrade(stable, UpgradeType.CartCapacity));
+            Assert.Equal(200f, 10000f - game.Gold);
+            for (int cells = 7; cells <= 18; cells++)
+            {
+                Assert.True(game.Upgrade(warehouse, UpgradeType.WarehouseCapacity));
+                Assert.Equal(cells, game.WarehouseCapacity(warehouse));
+            }
 
-            Assert.Equal(6, game.CartCapacity(line));
-            Assert.Equal(4, game.CartCapacity(game.LineById(other.LineId)));
+            Assert.False(game.UpgradeCart(cart));
+            Assert.False(game.Upgrade(warehouse, UpgradeType.WarehouseCapacity));
         }
 
-        // 시트 "창고": 적재 6→18, 연결 노선 2→5, 총비용 350
+        [Fact]
+        public void CartUpgradeAppliesOnlyToThatCartAndEachCartPaysItsOwnPrice()
+        {
+            var (game, stable, line) = Build();
+            Assert.True(game.AddCart(line));
+            var first = line.Carts[0];
+            var second = line.Carts[1];
+
+            Assert.True(game.UpgradeCart(first));
+            Assert.True(game.UpgradeCart(first));
+
+            Assert.Equal(6, game.CartCapacity(first));
+            Assert.Equal(4, game.CartCapacity(second));
+            Assert.Equal(22, game.CartCapacityCost(first));
+            Assert.Equal(18, game.CartCapacityCost(second));
+            // 마차 칸수는 건물 업그레이드가 아니라서 마굿간으로는 올릴 수 없음
+            Assert.False(game.Upgrade(stable, UpgradeType.CartCapacity));
+
+            // 노선을 초기화해도 마차의 칸수는 남고, 새로 추가한 마차는 처음 칸수로 시작함
+            game.ResetLine(line);
+            game.CheatAddTokens();
+            Assert.True(game.AddCart(line));
+            Assert.Equal(6, game.CartCapacity(first));
+            Assert.Equal(4, game.CartCapacity(line.Carts[2]));
+        }
+
+
+        // 시트 "창고": 적재 6→18(1칸씩 12번), 연결 노선 2→5, 총비용 198 + 150
         [Fact]
         public void WarehouseLevelsFollowTheSheetTable()
         {
@@ -79,7 +116,7 @@ namespace CoreTests
 
             Assert.Equal(18, game.WarehouseCapacity(warehouse));
             Assert.Equal(5, game.WarehouseLineLimit(warehouse));
-            Assert.Equal(350f, 10000f - game.Gold);
+            Assert.Equal(348f, 10000f - game.Gold);
         }
 
         [Fact]
@@ -120,10 +157,10 @@ namespace CoreTests
         {
             var (game, stable, _) = Build();
             Assert.False(game.Upgrade(stable, UpgradeType.WarehouseLines));
-            game.Gold = 19f;
-            Assert.False(game.Upgrade(stable, UpgradeType.CartCapacity));
+            game.Gold = 17f;
+            Assert.False(game.UpgradeCart(game.Lines[0].Carts[0]));
             Assert.True(game.Upgrade(stable, UpgradeType.CartDwell));
-            Assert.Equal(4f, game.Gold);
+            Assert.Equal(2f, game.Gold);
         }
     }
 }

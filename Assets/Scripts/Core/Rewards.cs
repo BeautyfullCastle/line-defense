@@ -94,6 +94,20 @@ namespace LineDefense.Core
 
         private bool AnyNearMax(NodeType owner)
         {
+            if (owner == NodeType.Stable)
+            {
+                foreach (var line in Lines)
+                {
+                    foreach (var cart in line.Carts)
+                    {
+                        if (cart.CapacityLevel >= MaxUpgradeLevel(UpgradeType.CartCapacity) - 1)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
             foreach (var node in Nodes)
             {
                 if (node.Type != owner)
@@ -103,7 +117,7 @@ namespace LineDefense.Core
 
                 foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
                 {
-                    if (UpgradeOwner(type) == owner && UpgradeLevel(node, type) >= MaxUpgradeLevel(type) - 1)
+                    if (!IsPerCart(type) && UpgradeOwner(type) == owner && UpgradeLevel(node, type) >= MaxUpgradeLevel(type) - 1)
                     {
                         return true;
                     }
