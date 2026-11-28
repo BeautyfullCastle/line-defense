@@ -143,7 +143,8 @@ namespace LineDefense.Core
                 return "stable";
             }
 
-            foreach (var k in new[] { "cartExtra", "fort", "stable", "gold" })
+            // 노선이 늘수록 이을 농장이 늘어 식량 생산이 오름. 요새는 침투로가 비었을 때만 위에서 먼저 고름
+            foreach (var k in new[] { "stable", "cartExtra", "gold", "fort" })
             {
                 if (choices.Contains(k))
                 {
@@ -151,6 +152,7 @@ namespace LineDefense.Core
                 }
             }
 
+            // 창고는 지금 밸런스에서 지으면 손해라 고르지 않음(CLAUDE.md 봇 측정 기록)
             foreach (var k in choices)
             {
                 if (k != "warehouse" && k != "whUpg")
@@ -526,8 +528,8 @@ namespace LineDefense.Core
         }
 
         /// <summary>
-        /// 노선에 이어진 건물과 마차 중 레벨이 가장 낮은 업그레이드부터 올림. 레벨이 같으면 요새, 마차·마굿간, 창고 순서이고
-        /// 요새는 공격력, 그다음은 마차 칸수를 먼저 올림
+        /// 노선에 이어진 건물과 마차 중 레벨이 가장 낮은 업그레이드부터 올립니다. 레벨이 같으면 <see cref="s_spendOrder"/> 순서입니다.
+        /// 1순위를 살 골드가 모자라면 더 싼 것을 사지 않고 모읍니다.
         /// </summary>
         private void SpendGold()
         {
@@ -593,10 +595,10 @@ namespace LineDefense.Core
             }
         }
 
-        // 연결 노선 수는 봇이 창고를 두 노선보다 많이 잇지 않아 올리지 않음
+        // 식량 생산이 병목이라 요새 강화(공격력은 식량을 더 먹음)보다 운반을 먼저 올림. 연결 노선 수는 봇이 창고를 쓰지 않아 올리지 않음
         private static readonly UpgradeType[] s_spendOrder =
         {
-            UpgradeType.FortAttack, UpgradeType.FortSpeed, UpgradeType.CartCapacity, UpgradeType.CartSpeed,
+            UpgradeType.CartSpeed, UpgradeType.CartCapacity, UpgradeType.FortSpeed, UpgradeType.FortAttack,
             UpgradeType.CartDwell, UpgradeType.WarehouseCapacity,
         };
 

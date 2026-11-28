@@ -118,7 +118,7 @@ dotnet format LineDefense.Game.csproj --verify-no-changes --severity warn
 dotnet run -c Release --project Tools/SimRunner -- --runs 100 --seed 1
 ```
 
-기본으로 기본 시트를 읽습니다. `--sheet 파일.xlsx`로 다른 시트를 읽고, `--no-sheet`는 `Balance.cs` 값만 씁니다. `--set KEY=VALUE`는 시트 값 위에 덮어씁니다. `--trace`는 10초마다 노선과 요새 재고를 출력합니다. 현재 기본 시트에서 봇은 100판 평균 5.3웨이브(중앙값 5, 최소 1, 최대 10)까지 버팁니다. 봇은 더 이을 것이 없으면 요새가 있는 노선을 순환으로 닫습니다.
+기본으로 기본 시트를 읽습니다. `--sheet 파일.xlsx`로 다른 시트를 읽고, `--no-sheet`는 `Balance.cs` 값만 씁니다. `--set KEY=VALUE`는 시트 값 위에 덮어씁니다. `--trace`는 10초마다 노선과 요새 재고를 출력합니다. 현재 기본 시트에서 봇은 2000판 평균 5.98웨이브(표준오차 0.05, 중앙값 6, 최소 1, 최대 14)까지 버팁니다. 봇은 더 이을 것이 없으면 요새가 있는 노선을 순환으로 닫고, 골드는 운반 업그레이드부터 쓰며, 창고는 짓지 않습니다. 게임 규칙을 바꿀 때 봇을 맞추는 절차와 측정 기록은 `CLAUDE.md`에 있습니다.
 
 ## 글꼴
 
