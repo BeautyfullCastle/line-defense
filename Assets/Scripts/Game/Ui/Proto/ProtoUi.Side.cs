@@ -78,6 +78,7 @@ namespace LineDefense.View.Ui.Proto
                 foreach (var node in NodesOf(kind))
                 {
                     hash.Add(node.Id);
+                    hash.Add(node.LinesLevel);
                     var line = kind == BuildKind.Stable ? _game.LineById(node.LineId) : null;
                     hash.Add(line?.Carts.Count ?? 0);
                     if (kind == BuildKind.Warehouse)
@@ -262,7 +263,7 @@ namespace LineDefense.View.Ui.Proto
                 }
             }
 
-            _kit.Label(card, 58f, 3f, 47f, 16f, "노선 " + colors.Count, 10, ProtoKit.Muted, TextAnchor.MiddleRight);
+            _kit.Label(card, 58f, 3f, 47f, 16f, $"노선 {colors.Count}/{_game.WarehouseLineLimit(node)}", 10, ProtoKit.Muted, TextAnchor.MiddleRight);
             _kit.Picture(card, 6f, 22f, 28f, 30f, "protoBarn", Color.white);
             for (int i = 0; i < 2; i++)
             {

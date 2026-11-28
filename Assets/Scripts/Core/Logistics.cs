@@ -13,7 +13,7 @@ namespace LineDefense.Core
         /// <summary>요새가 더 받을 수 있는 실수요입니다. 예약분은 뺍니다.</summary>
         private int NeedOf(Node fort, Res resource) => Math.Max(0, FortCap - fort.Get(resource) - fort.Reserved(resource));
 
-        private int CartRoom(Cart cart) => Math.Max(0, CartCapacity() - cart.Food - cart.Weapon);
+        private int CartRoom(Line line, Cart cart) => Math.Max(0, CartCapacity(line) - cart.Food - cart.Weapon);
         private int WarehouseRoom(Node node, Res resource) => Math.Max(0, node.Slot(resource) - node.Get(resource));
 
         private int PlanOf(Cart cart, Node fort, Res resource) =>
@@ -231,7 +231,7 @@ namespace LineDefense.Core
             int moved = 0;
             bool full = false;
             cart.TransferFood = cart.TransferWeapon = 0;
-            int capacity = CartCapacity();
+            int capacity = CartCapacity(line);
             var pool = new[] { here.Food + cart.Food, here.Weapon + cart.Weapon };
             var fortShare = AllocateToForts(cart, segment.forts, capacity, pool);   // 3. 요새 몫
             var transfer = new int[2];
@@ -286,7 +286,7 @@ namespace LineDefense.Core
             foreach (var resource in s_resources)
             {
                 int goal = fortShare[(int)resource] + transfer[(int)resource];
-                int loadAmount = Math.Max(0, Math.Min(Math.Min(goal - cart.Get(resource), here.Get(resource)), CartRoom(cart)));
+                int loadAmount = Math.Max(0, Math.Min(Math.Min(goal - cart.Get(resource), here.Get(resource)), CartRoom(line, cart)));
                 here.Add(resource, -loadAmount);
                 cart.Add(resource, loadAmount);
                 moved += loadAmount;
@@ -403,7 +403,7 @@ namespace LineDefense.Core
 
                 var resource = ProductOf(node);
                 int target = CartTargets(line, cart, node)[(int)resource];
-                int take = Math.Max(0, Math.Min(Math.Min(target - cart.Get(resource), CartRoom(cart)), node.Stock));
+                int take = Math.Max(0, Math.Min(Math.Min(target - cart.Get(resource), CartRoom(line, cart)), node.Stock));
                 node.Stock -= take;
                 cart.Add(resource, take);
             }
@@ -443,7 +443,7 @@ namespace LineDefense.Core
                 cart.Dwell -= dt;
                 return;
             }
-            float move = CartSpeed() * dt;
+            float move = CartSpeed(line) * dt;
             int guard = 0;
             while (move > 0f && guard++ < 12)
             {
@@ -456,7 +456,7 @@ namespace LineDefense.Core
                     if (targetPoint.NodeId >= 0)
                     {
                         Serve(line, cart, NodeById(targetPoint.NodeId));
-                        cart.Dwell = Balance.DWELL;
+                        cart.Dwell = CartDwell(line);
                     }
                     int nextIndex = cart.PointIndex + cart.Direction;
                     if (line.Loop)

@@ -13,7 +13,6 @@ namespace LineDefense.Core
         public const float WallRadius = 1200f;
         public const float StartHalfWidth = 420f, StartDepth = 430f;
         public const float MaxHalfWidth = 1100f, MaxDepth = 1000f, ExpandHalfWidth = 140f, ExpandDepth = 100f;
-        public const int ExpandEvery = 4;
         public const float DenDistance = 200f;
         public const int SlotsPerRow = 4;
         public const float WallSnap = 70f;
@@ -36,7 +35,7 @@ namespace LineDefense.Core
         public float Countdown;
         public int QueueCount => _spawnQueue.Count;
         public int StableTokens, FortTokens, WarehouseTokens, CartTokens;
-        public int CartSpeedLevel, CartCapacityLevel, WarehouseCapacityLevel, WarehouseLimitBreaks, StableLimitBreaks, FortLimitBreaks;
+        public int WarehouseLimitBreaks, StableLimitBreaks, FortLimitBreaks;
         public float Gold;
         public int Kills, Delivered;
         public bool Over => Phase == Phase.Over;
@@ -178,22 +177,13 @@ namespace LineDefense.Core
 
         // ---------- 파생 수치 ----------
 
-        public float CartSpeed() => Balance.CART_BASE_SPEED * (1f + Balance.CART_SPD_UP * CartSpeedLevel);
-        public int CartCapacity() => RoundToInt(Balance.CART_BASE_CAP + Balance.CART_CAP_UP * CartCapacityLevel);
-        public int WarehouseCapacity() => RoundToInt(Balance.WH_BASE_CAP + Balance.WH_CAP_STEP * WarehouseCapacityLevel);
-        public float FortAttack(Node fort) => Balance.FORT_ATK * (1f + Balance.ATK_UP_STEP * fort.AttackLevel);
-        public float FortFoodEvery(Node fort) => Balance.FORT_FOOD_EVERY / (1f + Balance.ATK_FOOD_STEP * fort.AttackLevel);
-        public float FortCooldown(Node fort) => Balance.FORT_CD / (1f + Balance.SPD_UP_STEP * fort.SpeedLevel);
-        public float FortShotsPerWeapon(Node fort) => RoundToInt(Balance.SHOTS_PER_WEAPON) / (1f + Balance.SPD_AMMO_STEP * fort.SpeedLevel);
+        public float FortAttack(Node fort) => Balance.FORT_ATK * (1f + Balance.FORT_ATK_UP_STEP * fort.AttackLevel);
+        public float FortFoodEvery(Node fort) => Balance.FORT_FOOD_EVERY / (1f + Balance.FORT_ATK_UP_SIDE * fort.AttackLevel);
+        public float FortCooldown(Node fort) => Balance.FORT_CD / (1f + Balance.FORT_SPD_UP_STEP * fort.SpeedLevel);
+        public float FortShotsPerWeapon(Node fort) => RoundToInt(Balance.SHOTS_PER_WEAPON) / (1f + Balance.FORT_SPD_UP_SIDE * fort.SpeedLevel);
         public int FortDamage(Node fort) => (int)Math.Floor((double)FortAttack(fort) * fort.Morale + .5);
-        public int UpgradeCost(int level) => RoundToInt(Balance.UPG_COST_BASE + Balance.UPG_COST_GROW * level);
-        public int MaxUpgradeLevel() => RoundToInt(Balance.UPG_MAX_LV) + (int)(FortLimitBreaks * SupplyValue("capFort"));
 
         private float SupplyValue(string key) => Supplies[key].Value ?? 0f;
-        private float SupplyLimit(string key) => Supplies[key].MaxPicks > 0 ? Supplies[key].MaxPicks : float.PositiveInfinity;
-        private float MaxCartSpeedLevel() => SupplyLimit("cartSpd") + StableLimitBreaks * SupplyValue("capStable");
-        private float MaxCartCapacityLevel() => SupplyLimit("cartCap") + StableLimitBreaks * SupplyValue("capStable");
-        private float MaxWarehouseCapacityLevel() => SupplyLimit("whCap") + WarehouseLimitBreaks * SupplyValue("whUpg");
         private int GoldSupplyAmount() => RoundToInt(SupplyValue("gold") + GoldSupplyGrowth * Math.Max(0, Wave - 1));
 
         /// <summary>침투로 위협도입니다. 처음 열린 웨이브 40%에서 시작해 웨이브마다 늘고 최대 100%입니다.</summary>
@@ -216,11 +206,11 @@ namespace LineDefense.Core
             Routes.Clear();
             Wall = WallMax = Balance.WALL_HP;
             Flash = 0f;
-            StableTokens = 2;
-            FortTokens = 2;
-            WarehouseTokens = 0;
+            StableTokens = RoundToInt(Balance.START_STABLE);
+            FortTokens = RoundToInt(Balance.START_FORT);
+            WarehouseTokens = RoundToInt(Balance.START_WAREHOUSE);
             CartTokens = 0;
-            CartSpeedLevel = CartCapacityLevel = WarehouseCapacityLevel = WarehouseLimitBreaks = StableLimitBreaks = FortLimitBreaks = 0;
+            WarehouseLimitBreaks = StableLimitBreaks = FortLimitBreaks = 0;
             _pickCounts.Clear();
             Wave = 0;
             Phase = Phase.Countdown;
@@ -231,7 +221,7 @@ namespace LineDefense.Core
             _nextNodeId = 1;
             Kills = 0;
             Delivered = 0;
-            Gold = 0f;
+            Gold = Balance.START_GOLD;
             _barkTimes.Clear();
             RewardChoices.Clear();
             Events.Clear();

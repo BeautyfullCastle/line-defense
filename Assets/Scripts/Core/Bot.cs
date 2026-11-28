@@ -143,7 +143,7 @@ namespace LineDefense.Core
                 return "stable";
             }
 
-            foreach (var k in new[] { "cartExtra", "cartCap", "cartSpd", "fort", "stable", "gold" })
+            foreach (var k in new[] { "cartExtra", "fort", "stable", "gold" })
             {
                 if (choices.Contains(k))
                 {
@@ -153,7 +153,7 @@ namespace LineDefense.Core
 
             foreach (var k in choices)
             {
-                if (k != "warehouse" && k != "whCap" && k != "whUpg")
+                if (k != "warehouse" && k != "whUpg")
                 {
                     return k;
                 }
@@ -525,43 +525,68 @@ namespace LineDefense.Core
             }
         }
 
-        /// <summary>노선에 이어진 요새 중 레벨이 낮은 쪽부터, 공격력과 공격 속도를 번갈아 올림</summary>
+        /// <summary>
+        /// 노선에 이어진 건물 중 레벨이 가장 낮은 업그레이드부터 올림. 레벨이 같으면 요새, 마굿간, 창고 순서이고
+        /// 요새는 공격력, 마굿간은 칸수를 먼저 올림
+        /// </summary>
         private void SpendGold()
         {
-            int max = _game.MaxUpgradeLevel();
             for (int guard = 0; guard < 50 && CanAct; guard++)
             {
                 Node pick = null;
-                int pickLevel = int.MaxValue;
-                bool upgradeAttack = true;
-                foreach (var fort in _game.Nodes)
+                int pickRank = int.MaxValue;
+                var pickType = UpgradeType.FortAttack;
+                foreach (var node in _game.Nodes)
                 {
-                    if (fort.Type != NodeType.Fort || IsFree(fort))
+                    if (node.Type != NodeType.Fort && node.Type != NodeType.Stable && node.Type != NodeType.Warehouse)
                     {
                         continue;
                     }
 
-                    bool attackIsLower = fort.AttackLevel <= fort.SpeedLevel;
-                    int level = attackIsLower ? fort.AttackLevel : fort.SpeedLevel;
-                    if (level >= max)
+                    if (!InUse(node))
                     {
                         continue;
                     }
 
-                    if (level < pickLevel)
+                    for (int order = 0; order < s_spendOrder.Length; order++)
                     {
-                        pickLevel = level;
-                        pick = fort;
-                        upgradeAttack = attackIsLower;
+                        var type = s_spendOrder[order];
+                        int level = Game.UpgradeLevel(node, type);
+                        int rank = level * s_spendOrder.Length + order;
+                        if (Game.UpgradeOwner(type) == node.Type && level < _game.MaxUpgradeLevel(type) && rank < pickRank)
+                        {
+                            pickRank = rank;
+                            pick = node;
+                            pickType = type;
+                        }
                     }
                 }
-                if (pick == null || !_game.UpgradeFort(pick, upgradeAttack))
+                if (pick == null || !_game.Upgrade(pick, pickType))
                 {
                     return;
                 }
 
                 Used();
             }
+        }
+
+        // 연결 노선 수는 봇이 창고를 두 노선보다 많이 잇지 않아 올리지 않음
+        private static readonly UpgradeType[] s_spendOrder =
+        {
+            UpgradeType.FortAttack, UpgradeType.FortSpeed, UpgradeType.CartCapacity, UpgradeType.CartSpeed,
+            UpgradeType.CartDwell, UpgradeType.WarehouseCapacity,
+        };
+
+        // 마굿간은 노선에 요새가 있을 때, 요새와 창고는 노선에 이어졌을 때 쓰이는 것으로 봄
+        private bool InUse(Node node)
+        {
+            if (node.Type != NodeType.Stable)
+            {
+                return !IsFree(node);
+            }
+
+            var line = _game.LineById(node.LineId);
+            return line != null && FortCount(line) > 0;
         }
     }
 }

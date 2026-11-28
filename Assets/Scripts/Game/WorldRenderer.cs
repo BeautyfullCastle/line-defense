@@ -13,7 +13,6 @@ namespace LineDefense.View
     {
         private const float WallRadius = Game.WallRadius;
         private const float MaxHalfWidth = Game.MaxHalfWidth;
-        private const int ExpandEvery = Game.ExpandEvery;
 
         // 그리는 순서. 스프라이트 프리팹의 정렬 순서(굴 5, 정거장 20대, 마차 30대, 몬스터 40대, 건설 미리보기 55)와 맞춤
         private const int GroundOrder = 0, LinesOrder = 10, FxOrder = 50;
@@ -127,7 +126,7 @@ namespace LineDefense.View
 
             if (depth + 34f < cameraFit.WorldBottom)
             {
-                string unexploredLabel = game.HalfWidth < MaxHalfWidth ? $"미개척지 · {ExpandEvery}웨이브마다 개척" : "미개척지";
+                string unexploredLabel = game.HalfWidth < MaxHalfWidth ? $"미개척지 · {game.ExpandEvery}웨이브마다 개척" : "미개척지";
                 labels.Add(cameraFit, unexploredLabel, 0f, depth + 30f, 12f, Palette.Muted);
             }
         }
@@ -517,10 +516,10 @@ namespace LineDefense.View
         private static void WarehouseLabel(Game game, Node node, float popScale, CameraFit cameraFit, WorldLabels labels)
         {
             int lineCount = game.LineCountWith(node.Id);
-            int lineLimit = Mathf.Max(0, Mathf.RoundToInt(game.Balance.WH_MAX_LINES));
-            if (lineLimit > 0 ? lineCount < lineLimit : lineCount < 2)
+            int lineLimit = game.WarehouseLineLimit(node);
+            if (lineCount < lineLimit)
             {
-                labels.Add(cameraFit, lineLimit > 0 ? $"노선 {lineCount}/{lineLimit}" : $"노선 {lineCount}", node.Position.X, node.Position.Y + 28f * popScale, 11f * popScale, Palette.Muted);
+                labels.Add(cameraFit, $"노선 {lineCount}/{lineLimit}", node.Position.X, node.Position.Y + 28f * popScale, 11f * popScale, Palette.Muted);
             }
         }
 

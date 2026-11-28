@@ -129,9 +129,6 @@ namespace LineDefense.Core
             Add("SUP_BUILD_FORT", "fort", "요새 건설 권한", 1f, 25, 0, 1);
             Add("SUP_CART", "cartExtra", "마차 지원", 1f, 25, 0, 1);
             Add("SUP_GOLD", "gold", "군자금 지원", 30f, 20, 0, 1);
-            Add("CART_SPD_UP", "cartSpd", "역참 마필 개량", null, 15, 4, 1);
-            Add("CART_CAP_UP", "cartCap", "수레 개조", null, 15, 4, 1);
-            Add("WH_CAP_STEP", "whCap", "창고 확장", null, 15, 4, 2);
             Add("WALL_REPAIR", "wall", "성벽 보수 자재", null, 15, 0, 2);
             Add("SUP_CAP_STABLE", "capStable", "마굿간 개량 한계 돌파", 1f, 8, 2, 8);
             Add("SUP_CAP_WAREHOUSE", "whUpg", "창고 증축 허가", 1f, 8, 2, 8);

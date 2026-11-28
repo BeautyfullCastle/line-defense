@@ -49,6 +49,9 @@ namespace LineDefense.Core
         // 요새
         public float Ammo, Cooldown, FoodTimer, Morale;
         public int AttackLevel, SpeedLevel;
+
+        // 마굿간(그 노선 마차 전부에 적용)과 창고의 업그레이드 레벨
+        public int CartCapacityLevel, CartSpeedLevel, CartDwellLevel, StorageLevel, LinesLevel;
         public int ReservedFood, ReservedWeapon;
 
         public int Get(Res resource) => resource == Res.Food ? Food : Weapon;

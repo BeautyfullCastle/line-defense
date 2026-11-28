@@ -194,13 +194,13 @@ namespace LineDefense.View.Ui
             {
                 bool attack = upgradeIndex == 0;
                 int level = attack ? node.AttackLevel : node.SpeedLevel;
-                int max = _game.MaxUpgradeLevel();
+                int max = _game.MaxUpgradeLevel(attack ? UpgradeType.FortAttack : UpgradeType.FortSpeed);
                 bool atMax = level >= max;
-                int price = _game.UpgradeCost(level);
+                int price = _game.UpgradeCost(attack ? UpgradeType.FortAttack : UpgradeType.FortSpeed, level);
                 string description;
                 if (atMax)
                 {
-                    description = attack ? $"공격력 {RoundTo2(balance.FORT_ATK * (1f + balance.ATK_UP_STEP * level))} (최대)" : $"공격 간격 {RoundTo2(balance.FORT_CD / (1f + balance.SPD_UP_STEP * level))}초 (최대)";
+                    description = attack ? $"공격력 {RoundTo2(balance.FORT_ATK * (1f + balance.FORT_ATK_UP_STEP * level))} (최대)" : $"공격 간격 {RoundTo2(balance.FORT_CD / (1f + balance.FORT_SPD_UP_STEP * level))}초 (최대)";
                 }
                 else if (attack)
                 {
@@ -215,7 +215,7 @@ namespace LineDefense.View.Ui
                 SetPosition(row.RectTransform, Padding, y);
                 y += rowHeight;
             }
-            bool hint = _game.Gold < _game.UpgradeCost(0);
+            bool hint = _game.Gold < _game.UpgradeCost(UpgradeType.FortAttack, 0);
             Show(_fortGold.gameObject, hint);
             if (hint)
             {
@@ -225,14 +225,14 @@ namespace LineDefense.View.Ui
             return y + Padding;
         }
 
-        private static float AttackAt(Balance balance, int level) => balance.FORT_ATK * (1f + balance.ATK_UP_STEP * level);
-        private static float FoodIntervalAt(Balance balance, int level) => balance.FORT_FOOD_EVERY / (1f + balance.ATK_FOOD_STEP * level);
-        private static float IntervalAt(Balance balance, int level) => balance.FORT_CD / (1f + balance.SPD_UP_STEP * level);
-        private static float ShotsPerWeaponAt(Balance balance, int level) => balance.SHOTS_PER_WEAPON / (1f + balance.SPD_AMMO_STEP * level);
+        private static float AttackAt(Balance balance, int level) => balance.FORT_ATK * (1f + balance.FORT_ATK_UP_STEP * level);
+        private static float FoodIntervalAt(Balance balance, int level) => balance.FORT_FOOD_EVERY / (1f + balance.FORT_ATK_UP_SIDE * level);
+        private static float IntervalAt(Balance balance, int level) => balance.FORT_CD / (1f + balance.FORT_SPD_UP_STEP * level);
+        private static float ShotsPerWeaponAt(Balance balance, int level) => balance.SHOTS_PER_WEAPON / (1f + balance.FORT_SPD_UP_SIDE * level);
 
         private float LayoutStore(Node node, float inner)
         {
-            int capacity = _game.WarehouseCapacity();
+            int capacity = _game.WarehouseCapacity(node);
             int food = node.SlotFood;
             int weapon = capacity - food;
             float y = Padding - 2f;
@@ -289,7 +289,7 @@ namespace LineDefense.View.Ui
                 return;
             }
 
-            _game.SetWarehouseFoodSlots(node, Mathf.Clamp(node.SlotFood + delta, 0, _game.WarehouseCapacity()));
+            _game.SetWarehouseFoodSlots(node, Mathf.Clamp(node.SlotFood + delta, 0, _game.WarehouseCapacity(node)));
             Refresh();
         }
 

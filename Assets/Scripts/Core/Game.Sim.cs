@@ -216,7 +216,7 @@ namespace LineDefense.Core
                     Gold += Balance.GOLD_PER_KILL;
                 }
 
-                if (Gold >= UpgradeCost(0) && AnyFortUpgradable())
+                if (Gold >= UpgradeCost(UpgradeType.FortAttack, 0) && AnyFortUpgradable())
                 {
                     Bark("canUpg", LineTexts.One("aide", "전리품으로 골드가 모였습니다. 요새를 눌러 강화하실 수 있습니다. 다만 강한 요새는 더 많이 먹고, 빠른 요새는 화살을 더 씁니다."));
                 }
@@ -225,10 +225,9 @@ namespace LineDefense.Core
 
         private bool AnyFortUpgradable()
         {
-            int max = MaxUpgradeLevel();
             foreach (var node in Nodes)
             {
-                if (node.Type == NodeType.Fort && (node.AttackLevel < max || node.SpeedLevel < max))
+                if (node.Type == NodeType.Fort && (node.AttackLevel < MaxUpgradeLevel(UpgradeType.FortAttack) || node.SpeedLevel < MaxUpgradeLevel(UpgradeType.FortSpeed)))
                 {
                     return true;
                 }

@@ -378,12 +378,6 @@ namespace LineDefense.View
         {
             switch (key)
             {
-                case "cartSpd":
-                    return "속도 ↑";
-                case "cartCap":
-                    return "적재 ↑";
-                case "whCap":
-                    return "보관 ↑";
                 case "capStable":
                     return "개조 한도 ↑";
                 case "whUpg":
