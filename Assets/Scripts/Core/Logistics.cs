@@ -430,6 +430,29 @@ namespace LineDefense.Core
             return outList;
         }
 
+        // 같은 노선에서 같은 방향으로 가는 마차는 속도가 같아, 한 번 겹치면 계속 한 대처럼 다님.
+        // 가까이 있으면 목록에서 뒤인 마차가 간격이 벌어질 때까지 기다림. 앞 순서 마차는 기다리지 않으므로 서로 막히지 않음
+        private static bool MustKeepGap(Line line, Cart cart)
+        {
+            foreach (var other in line.Carts)
+            {
+                if (other == cart)
+                {
+                    return false;
+                }
+
+                if (other.Direction == cart.Direction && Vec2.Distance(other.Position, cart.Position) < CartMinGap)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>같은 방향으로 가는 마차 사이의 최소 간격(월드 단위)입니다. 마차 그림 길이보다 조금 깁니다.</summary>
+        public const float CartMinGap = 40f;
+
         private void StepCart(Line line, Cart cart, float dt)
         {
             var points = line.Points;
@@ -443,6 +466,12 @@ namespace LineDefense.Core
                 cart.Dwell -= dt;
                 return;
             }
+
+            if (MustKeepGap(line, cart))
+            {
+                return;
+            }
+
             float move = CartSpeed(line) * dt;
             int guard = 0;
             while (move > 0f && guard++ < 12)
