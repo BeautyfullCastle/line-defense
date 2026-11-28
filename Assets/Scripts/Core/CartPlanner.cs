@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+
+namespace LineDefense.Core
+{
+    // 마차는 자원별 칸이 없고 총 적재량만 있음. 무엇을 몇 개 실을지는 경로 상태를 보고 여기서 정함
+    public sealed partial class Game
+    {
+        /// <summary>요새가 자원 1개를 다 쓰는 데 걸리는 시간(초)입니다. 무기는 계속 쏠 때 기준입니다.</summary>
+        private float SecondsPerUnit(Node fort, Res resource) =>
+            resource == Res.Food ? FortFoodEvery(fort) : FortShotsPerWeapon(fort) * FortCooldown(fort);
+
+        /// <summary>
+        /// 요새들에 가져다줄 몫을 한 개씩 정합니다. 매번 가장 먼저 바닥나는 (요새, 자원)에 줍니다.
+        /// 요새 보유량과 다른 마차의 예약분은 이미 있는 것으로 칩니다.
+        /// </summary>
+        /// <param name="available">자원별로 이번에 실을 수 있는 최대량입니다. 인덱스는 (int)Res입니다.</param>
+        /// <returns>자원별 몫입니다. 합은 capacity를 넘지 않고, 요새의 빈 칸도 넘지 않습니다.</returns>
+        private int[] AllocateToForts(Cart cart, List<Node> forts, int capacity, int[] available)
+        {
+            var levels = new int[forts.Count, 2];
+            for (int i = 0; i < forts.Count; i++)
+            {
+                foreach (var resource in s_resources)
+                {
+                    // 이 마차가 해 둔 예약은 지금 싣는 짐으로 채울 몫이라 뺌
+                    levels[i, (int)resource] = forts[i].Get(resource) + forts[i].Reserved(resource) - PlanOf(cart, forts[i], resource);
+                }
+            }
+
+            var share = new int[2];
+            for (int unitIndex = 0; unitIndex < capacity; unitIndex++)
+            {
+                int bestFort = -1;
+                Res bestResource = Res.Food;
+                float bestSeconds = float.MaxValue;
+                for (int i = 0; i < forts.Count; i++)
+                {
+                    foreach (var resource in s_resources)
+                    {
+                        int index = (int)resource;
+                        if (share[index] >= available[index] || levels[i, index] >= FortCap)
+                        {
+                            continue;
+                        }
+
+                        // 하나 더 받기 전까지 버티는 시간. 0.5를 더해 둘 다 비었으면 빨리 쓰는 쪽이 먼저 받음
+                        float seconds = (levels[i, index] + .5f) * SecondsPerUnit(forts[i], resource);
+                        if (seconds < bestSeconds)
+                        {
+                            bestSeconds = seconds;
+                            bestFort = i;
+                            bestResource = resource;
+                        }
+                    }
+                }
+
+                if (bestFort < 0)
+                {
+                    break;
+                }
+
+                levels[bestFort, (int)bestResource]++;
+                share[(int)bestResource]++;
+            }
+
+            return share;
+        }
+
+        /// <summary>
+        /// 농장·대장간에서 마차가 자원별로 몇 개까지 들고 갈지 정합니다(이미 실은 것 포함).
+        /// 요새 몫을 먼저 정하고, 남는 자리는 여분으로 채웁니다. 두 자원을 모두 내는 노선은 여분을 자원마다 절반까지만 실어
+        /// 한 자원이 다른 자원의 자리를 막지 않게 합니다.
+        /// </summary>
+        private int[] CartTargets(Line line, Cart cart, Node producer)
+        {
+            int capacity = CartCapacity();
+            var available = new[] { cart.Food, cart.Weapon };
+            available[(int)ProductOf(producer)] += producer.Stock;
+            // 다음 요새나 창고에 닿기 전에 지나는 생산 건물에서 더 실을 수 있음. 가는 동안 1개쯤 더 만들어진다고 봄
+            var ahead = new List<Node>();
+            Walk(line, cart.PointIndex, cart.Direction, node =>
+            {
+                if (node.Type == NodeType.Fort || node.Type == NodeType.Warehouse)
+                {
+                    return true;
+                }
+
+                if (node != producer && IsProducer(node) && !ahead.Contains(node))
+                {
+                    ahead.Add(node);
+                }
+
+                return false;
+            });
+            foreach (var node in ahead)
+            {
+                available[(int)ProductOf(node)] += node.Stock + 1;
+            }
+
+            var targets = AllocateToForts(cart, FortsOnRoute(line, cart), capacity, available);
+
+            var lineMakes = new bool[2];
+            foreach (int id in line.Nodes)
+            {
+                var node = NodeById(id);
+                if (IsProducer(node))
+                {
+                    lineMakes[(int)ProductOf(node)] = true;
+                }
+            }
+
+            int spareLimit = lineMakes[0] && lineMakes[1] ? (capacity + 1) / 2 : capacity;
+            for (int spare = capacity - targets[0] - targets[1]; spare > 0; spare--)
+            {
+                int chosen = -1;
+                for (int index = 0; index < 2; index++)
+                {
+                    if (targets[index] < Math.Min(spareLimit, available[index]) && (chosen < 0 || targets[index] < targets[chosen]))
+                    {
+                        chosen = index;
+                    }
+                }
+
+                if (chosen < 0)
+                {
+                    break;
+                }
+
+                targets[chosen]++;
+            }
+
+            return targets;
+        }
+
+        private static bool IsProducer(Node node) => node.Type == NodeType.Farm || node.Type == NodeType.Forge;
+
+        private static Res ProductOf(Node producer) => producer.Type == NodeType.Farm ? Res.Food : Res.Weapon;
+    }
+}

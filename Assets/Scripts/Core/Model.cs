@@ -90,7 +90,6 @@ namespace LineDefense.Core
         public float Dwell;
         public int Food, Weapon;
         public float Angle;
-        public int SlotFood, SlotWeapon;
         /// <summary>도착 창고로 옮기는 중인 짐의 양입니다.</summary>
         public int TransferFood, TransferWeapon;
 
@@ -110,8 +109,6 @@ namespace LineDefense.Core
                 Weapon += amount;
             }
         }
-
-        public int Slot(Res resource) => resource == Res.Food ? SlotFood : SlotWeapon;
     }
 
     /// <summary>노선의 꺾임점 또는 정거장입니다.</summary>
@@ -129,8 +126,6 @@ namespace LineDefense.Core
         public List<int> Nodes = new List<int>();
         public List<LinePoint> Points = new List<LinePoint>();
         public List<Cart> Carts = new List<Cart>();
-        /// <summary>마굿간에서 설정한 마차의 식량 칸 수입니다.</summary>
-        public int CartFoodSlots;
         public bool Loop;
     }
 

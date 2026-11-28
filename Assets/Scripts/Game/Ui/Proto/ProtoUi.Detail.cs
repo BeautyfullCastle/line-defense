@@ -9,6 +9,8 @@ namespace LineDefense.View.Ui.Proto
     public sealed partial class ProtoUi
     {
         private const float CellWidth = 59.5f, CellHeight = 49f;
+        // 마구간 패널에 보여 주는 마차 수
+        private const int ShownCarts = 2;
         private const string LockedUpgradeText = "업그레이드 권한이 없습니다. 정부에서 권한이 부여되길 기다리세요.";
 
         private enum CellState
@@ -65,8 +67,13 @@ namespace LineDefense.View.Ui.Proto
             if (node.Type == NodeType.Stable)
             {
                 var line = _game.LineById(node.LineId);
-                hash.Add(line?.CartFoodSlots ?? 0);
                 hash.Add(line?.Carts.Count ?? 0);
+                for (int i = 0; line != null && i < Mathf.Min(ShownCarts, line.Carts.Count); i++)
+                {
+                    hash.Add(line.Carts[i].Food);
+                    hash.Add(line.Carts[i].Weapon);
+                }
+
                 hash.Add(line?.Loop ?? false);
                 hash.Add(_game.CartTokens > 0);
             }
@@ -139,10 +146,10 @@ namespace LineDefense.View.Ui.Proto
             var remaining = _kit.Label(note.transform, 10f, 0f, 186f, 28f, string.Empty, 12, ProtoKit.Muted, TextAnchor.MiddleLeft);
             Bind(_detailBindings, () => SetText(remaining, $"미사용 마차 {_game.CartTokens}대 남음"));
 
-            var slots = Section(root, 417f, 450f, "마차 칸 관리");
-            int capacity = _game.CartCapacity();
-            BuildSlotGrid(slots, 450f, 7, line.CartFoodSlots, capacity - line.CartFoodSlots,
-                food => _game.SetLineFoodSlots(line, food));
+            var loads = Section(root, 417f, 450f, "마차 적재 현황");
+            BuildCartLoads(loads, line);
+            string shown = line.Carts.Count > ShownCarts ? $"{line.Carts.Count}대 중 {ShownCarts}대 표시" : "알아서 골라 싣습니다";
+            _kit.Label(root, 617f, 17f, 249f, 30f, shown, 13, ProtoKit.Edge, TextAnchor.MiddleRight);
 
             var upgrades = Section(root, 891f, 568f, "마구간 강화");
             BuildLockedUpgradeGrid(upgrades, 38f);
@@ -173,7 +180,39 @@ namespace LineDefense.View.Ui.Proto
             BuildLockedUpgradeGrid(upgrades, 307f);
         }
 
-        // 윗줄은 식량 칸, 아랫줄은 무기 칸. 채운 칸을 누르면 다른 자원 칸으로 바뀜
+        // 마차 한 대가 한 줄. 칸에 자원 종류는 없고 지금 실은 짐만 보임. 적재량 뒤의 칸은 아직 없는 구매 기능
+        private void BuildCartLoads(Transform tray, Line line)
+        {
+            int capacity = _game.CartCapacity();
+            int columns = Mathf.Max(7, capacity);
+            float cellWidth = Mathf.Min(CellWidth, 420f / columns);
+            float left = (450f - cellWidth * columns) * 0.5f;
+            for (int row = 0; row < ShownCarts; row++)
+            {
+                var cart = row < line.Carts.Count ? line.Carts[row] : null;
+                for (int column = 0; column < columns; column++)
+                {
+                    float x = left + column * cellWidth, y = 15f + row * CellHeight;
+                    if (column < capacity)
+                    {
+                        var state = cart == null ? CellState.Empty
+                            : column < cart.Food ? CellState.Food
+                            : column < cart.Food + cart.Weapon ? CellState.Weapon : CellState.Empty;
+                        Cell(tray, x, y, cellWidth, state, null, false, null, "CartLoadCell");
+                    }
+                    else if (column < capacity + 2)
+                    {
+                        Cell(tray, x, y, cellWidth, CellState.Price, column == capacity ? "100G" : "200G", false, NotReady, "BuySlot");
+                    }
+                    else
+                    {
+                        Cell(tray, x, y, cellWidth, CellState.Locked, null, false, () => ShowNotice(LockedUpgradeText), "LockedCell");
+                    }
+                }
+            }
+        }
+
+        // 창고 칸. 윗줄은 식량 칸, 아랫줄은 무기 칸. 채운 칸을 누르면 다른 자원 칸으로 바뀜
         private void BuildSlotGrid(Transform tray, float trayWidth, int minColumns, int foodSlots, int weaponSlots, Action<int> setFood)
         {
             int columns = Mathf.Max(minColumns, Mathf.Max(foodSlots, weaponSlots));

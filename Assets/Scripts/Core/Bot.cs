@@ -73,7 +73,6 @@ namespace LineDefense.Core
             PlaceStable();
             BuildLines();
             AddCarts();
-            SetSlots();
             SpendGold();
             CloseLoops();
             return maxActions - _budget;
@@ -115,41 +114,6 @@ namespace LineDefense.Core
                 {
                     Used();
                 }
-            }
-        }
-
-        // 노선 요새들의 빈 칸 비율대로 식량/무기 칸을 나누되 각 자원 최소 1칸은 남김
-        private void SetSlots()
-        {
-            int capacity = _game.CartCapacity();
-            foreach (var line in _game.Lines)
-            {
-                int neededFood = 0, neededWeapons = 0;
-                foreach (int id in line.Nodes)
-                {
-                    var node = _game.NodeById(id);
-                    if (node.Type != NodeType.Fort)
-                    {
-                        continue;
-                    }
-
-                    neededFood += Math.Max(0, (int)_game.Balance.FORT_CAP - node.Food);
-                    neededWeapons += Math.Max(0, (int)_game.Balance.FORT_CAP - node.Weapon);
-                }
-                int food = neededFood + neededWeapons == 0 ? (capacity + 1) / 2 : (int)Math.Round(capacity * (double)neededFood / (neededFood + neededWeapons));
-                food = Math.Max(1, Math.Min(capacity - 1, food));
-                if (line.CartFoodSlots == food)
-                {
-                    continue;
-                }
-
-                if (!CanAct)
-                {
-                    return;
-                }
-
-                _game.SetLineFoodSlots(line, food);
-                Used();
             }
         }
 

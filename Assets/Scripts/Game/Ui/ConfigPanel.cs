@@ -158,11 +158,11 @@ namespace LineDefense.View.Ui
             bool fort = node.Type == NodeType.Fort;
             bool stable = node.Type == NodeType.Stable;
             Line line = stable ? _game.LineById(node.LineId) : null;
-            bool store = !fort && !(stable && line == null);
+            bool store = node.Type == NodeType.Warehouse;
             Show(_fort.gameObject, fort);
             Show(_store.gameObject, store);
 
-            // 마굿간인데 노선이 없으면 빈 카드만 남음
+            // 마굿간은 설정할 것이 없어 빈 카드만 남음
             float cardHeight = Padding * 2f - 2f;
             if (fort)
             {
@@ -170,7 +170,7 @@ namespace LineDefense.View.Ui
             }
             else if (store)
             {
-                cardHeight = LayoutStore(node, stable, line, inner);
+                cardHeight = LayoutStore(node, inner);
             }
 
             var size = new Vector2(cardWidth, cardHeight);
@@ -230,26 +230,18 @@ namespace LineDefense.View.Ui
         private static float IntervalAt(Balance balance, int level) => balance.FORT_CD / (1f + balance.SPD_UP_STEP * level);
         private static float ShotsPerWeaponAt(Balance balance, int level) => balance.SHOTS_PER_WEAPON / (1f + balance.SPD_AMMO_STEP * level);
 
-        private float LayoutStore(Node node, bool stable, Line line, float inner)
+        private float LayoutStore(Node node, float inner)
         {
-            int capacity = stable ? _game.CartCapacity() : _game.WarehouseCapacity();
-            int food = stable ? line.CartFoodSlots : node.SlotFood;
+            int capacity = _game.WarehouseCapacity();
+            int food = node.SlotFood;
             int weapon = capacity - food;
             float y = Padding - 2f;
 
             SetBox(_head, Padding, y, inner - 24f, 22f);
             y += 22f + 4f;
-            Show(_headColor.gameObject, stable);
-            if (stable)
-            {
-                var color = Palette.LineColor(line.ColorIndex);
-                if (_headColor.color != color)
-                {
-                    _headColor.color = color;
-                }
-            }
-            SetText(_headTitle, stable ? "마굿간 · 마차 칸 설정" : "창고 · 보관 칸 설정");
-            SetX(_headTitle.rectTransform, stable ? 20f : 0f, 240f);
+            Show(_headColor.gameObject, false);
+            SetText(_headTitle, "창고 · 보관 칸 설정");
+            SetX(_headTitle.rectTransform, 0f, 240f);
 
             SetBox(_stepRow, Padding, y, inner, 30f);
             y += 30f + 8f;
@@ -262,42 +254,18 @@ namespace LineDefense.View.Ui
             _minus.SetInteractable(food > 0);
             _plus.SetInteractable(food < capacity);
 
-            int heldFood = stable ? 0 : node.Food, heldWeapons = stable ? 0 : node.Weapon;
-            y = LayoutCells(food, weapon, heldFood, heldWeapons, inner, y);
+            y = LayoutCells(food, weapon, node.Food, node.Weapon, inner, y);
 
-            if (stable)
+            y = PlaceText(_info0, $"보관 식량 <color={InkHex}><b>{node.Food}</b></color> · 무기 <color={InkHex}><b>{node.Weapon}</b></color>  |  목표 식량 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Food)}</b></color> · 무기 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Weapon)}</b></color>", y, inner, 8f);
+            Show(_info1.gameObject, true);
+            y = PlaceText(_info1, "바로 적용됩니다. 칸을 넘는 자원은 마차가 먼저 실어 갑니다. 목표 = 이 창고에서 출발하는 구간 요새들의 빈 칸 + 비축분. 목표보다 여유 있는 창고는 모자란 창고로 짐을 보냅니다.", y, inner, 8f);
+            int overflowCount = Mathf.Max(0, node.Food - node.SlotFood) + Mathf.Max(0, node.Weapon - node.SlotWeapon);
+            Show(_info2.gameObject, overflowCount > 0);
+            if (overflowCount > 0)
             {
-                int pend = 0;
-                foreach (var cart in line.Carts)
-                {
-                    if (cart.SlotFood != line.CartFoodSlots)
-                    {
-                        pend++;
-                    }
-                }
-
-                y = PlaceText(_info0, "마차가 이 마굿간을 지날 때 적용됩니다. 칸을 넘는 자원은 마굿간에 남고, 그 자원 칸이 비면 다시 싣습니다." + (pend > 0 ? $" 적용 대기 중인 마차 {pend}대." : string.Empty), y, inner, 8f);
-                bool stored = node.Food + node.Weapon > 0;
-                Show(_info1.gameObject, stored);
-                if (stored)
-                {
-                    y = PlaceText(_info1, $"마굿간 보관: 식량 {node.Food} · 무기 {node.Weapon}", y, inner, 8f);
-                }
-
-                Show(_info2.gameObject, false);
+                y = PlaceText(_info2, $"칸을 넘은 초과분 {overflowCount}개 · 다 실려 나갈 때까지 그 자원은 내리지 않습니다.", y, inner, 8f);
             }
-            else
-            {
-                y = PlaceText(_info0, $"보관 식량 <color={InkHex}><b>{node.Food}</b></color> · 무기 <color={InkHex}><b>{node.Weapon}</b></color>  |  목표 식량 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Food)}</b></color> · 무기 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Weapon)}</b></color>", y, inner, 8f);
-                Show(_info1.gameObject, true);
-                y = PlaceText(_info1, "바로 적용됩니다. 칸을 넘는 자원은 마차가 먼저 실어 갑니다. 목표 = 이 창고에서 출발하는 구간 요새들의 빈 칸 + 비축분. 목표보다 여유 있는 창고는 모자란 창고로 짐을 보냅니다.", y, inner, 8f);
-                int overflowCount = Mathf.Max(0, node.Food - node.SlotFood) + Mathf.Max(0, node.Weapon - node.SlotWeapon);
-                Show(_info2.gameObject, overflowCount > 0);
-                if (overflowCount > 0)
-                {
-                    y = PlaceText(_info2, $"칸을 넘은 초과분 {overflowCount}개 · 다 실려 나갈 때까지 그 자원은 내리지 않습니다.", y, inner, 8f);
-                }
-            }
+
             return y + Padding;
         }
 
@@ -316,35 +284,12 @@ namespace LineDefense.View.Ui
         private void Step(int delta)
         {
             var node = _view?.ConfigNode;
-            if (node == null || _game == null)
+            if (node == null || _game == null || node.Type != NodeType.Warehouse)
             {
                 return;
             }
 
-            bool stable = node.Type == NodeType.Stable;
-            Line line = stable ? _game.LineById(node.LineId) : null;
-            if (stable && line == null)
-            {
-                return;
-            }
-
-            int food = stable ? line.CartFoodSlots : node.SlotFood;
-            Apply(stable, line, node, food + delta);
-        }
-
-        private void Apply(bool stable, Line line, Node node, int food)
-        {
-            int capacity = stable ? _game.CartCapacity() : _game.WarehouseCapacity();
-            food = Mathf.Clamp(food, 0, capacity);
-            if (stable)
-            {
-                _game.SetLineFoodSlots(line, food);
-            }
-            else
-            {
-                _game.SetWarehouseFoodSlots(node, food);
-            }
-
+            _game.SetWarehouseFoodSlots(node, Mathf.Clamp(node.SlotFood + delta, 0, _game.WarehouseCapacity()));
             Refresh();
         }
 

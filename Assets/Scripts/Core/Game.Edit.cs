@@ -292,11 +292,6 @@ namespace LineDefense.Core
             return true;
         }
 
-        public void SetLineFoodSlots(Line line, int food)
-        {
-            line.CartFoodSlots = Math.Max(0, Math.Min(CartCapacity(), food));
-        }
-
         public void SetWarehouseFoodSlots(Node warehouse, int food)
         {
             int capacity = WarehouseCapacity();

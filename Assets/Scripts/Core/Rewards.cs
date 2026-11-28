@@ -91,16 +91,6 @@ namespace LineDefense.Core
                 () => CartCapacityLevel < MaxCartCapacityLevel(), () =>
                 {
                     CartCapacityLevel++;
-                    int capacityIncrease = RoundToInt(Balance.CART_CAP_UP), foodIncrease = (int)Math.Ceiling(capacityIncrease / 2.0), weaponIncrease = capacityIncrease - foodIncrease;
-                    foreach (var line in Lines)
-                    {
-                        line.CartFoodSlots += foodIncrease;
-                        foreach (var cart in line.Carts)
-                        {
-                            cart.SlotFood += foodIncrease;
-                            cart.SlotWeapon += weaponIncrease;
-                        }
-                    }
                 }, true);
             DefineReward("whCap", "whcap", () => SupplyName("whCap") + " · 보관 +" + RoundToInt(Balance.WH_CAP_STEP),
                 () => "모든 창고에 적용 · 현재 " + WarehouseCapacity() + "개 · 확장 " + WarehouseCapacityLevel + "/" + FormatMax(MaxWarehouseCapacityLevel()),

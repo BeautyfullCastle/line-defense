@@ -147,7 +147,7 @@ namespace LineDefense.Core
                 node = new Node { Id = _nextNodeId++, Type = NodeType.Stable, Position = position, Born = ElapsedTime };
                 node.LineId = node.Id;
                 Nodes.Add(node);
-                var line = new Line { Id = node.Id, ColorIndex = color, CartFoodSlots = (int)Math.Ceiling(CartCapacity() / 2.0) };
+                var line = new Line { Id = node.Id, ColorIndex = color };
                 line.Nodes.Add(node.Id);
                 Lines.Add(line);
                 Rebuild(line);
@@ -205,7 +205,7 @@ namespace LineDefense.Core
                 }
             }
 
-            return new Cart { Position = stable.Position, PointIndex = pointIndex, Direction = 1, Dwell = .3f, SlotFood = line.CartFoodSlots, SlotWeapon = CartCapacity() - line.CartFoodSlots };
+            return new Cart { Position = stable.Position, PointIndex = pointIndex, Direction = 1, Dwell = .3f };
         }
 
         /// <summary>
