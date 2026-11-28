@@ -101,8 +101,11 @@ namespace SimRunner
             reached.Sort();
             double mean = reached.Average();
             double median = reached.Count % 2 == 1 ? reached[reached.Count / 2] : (reached[reached.Count / 2 - 1] + reached[reached.Count / 2]) / 2.0;
+            // 봇을 바꾼 전후를 비교할 때 차이가 표준오차의 2배를 넘는지 봄
+            double standardError = Math.Sqrt(reached.Sum(wave => (wave - mean) * (wave - mean)) / reached.Count / reached.Count);
             Console.WriteLine();
-            Console.WriteLine("runs " + runs + "  wave reached: mean " + mean.ToString("0.0", CultureInfo.InvariantCulture)
+            Console.WriteLine("runs " + runs + "  wave reached: mean " + mean.ToString("0.00", CultureInfo.InvariantCulture)
+                + " (se " + standardError.ToString("0.00", CultureInfo.InvariantCulture) + ")"
                 + "  median " + median.ToString("0.0", CultureInfo.InvariantCulture) + "  min " + reached[0] + "  max " + reached[reached.Count - 1]);
             foreach (var group in reached.GroupBy(x => x).OrderBy(x => x.Key))
             {
