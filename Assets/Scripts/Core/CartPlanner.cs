@@ -68,6 +68,61 @@ namespace LineDefense.Core
         }
 
         /// <summary>
+        /// 창고에 가져다 쌓을 몫을 한 개씩 정합니다. 매번 칸이 덜 찬 자원에 주고, 창고의 빈 칸은 넘지 않습니다.
+        /// 넘겨 싣지 않으므로 마차에 내리지 못할 짐이 남아 자리를 막지 않습니다.
+        /// </summary>
+        private static int[] AllocateToWarehouse(Node warehouse, int capacity, int[] available)
+        {
+            var share = new int[2];
+            for (int unitIndex = 0; unitIndex < capacity; unitIndex++)
+            {
+                int chosen = -1;
+                float lowestFill = float.MaxValue;
+                foreach (var resource in s_resources)
+                {
+                    int index = (int)resource, level = warehouse.Get(resource) + share[index];
+                    if (share[index] >= available[index] || level >= warehouse.Slot(resource))
+                    {
+                        continue;
+                    }
+
+                    float fill = (level + .5f) / warehouse.Slot(resource);
+                    if (fill < lowestFill)
+                    {
+                        lowestFill = fill;
+                        chosen = index;
+                    }
+                }
+
+                if (chosen < 0)
+                {
+                    break;
+                }
+
+                share[chosen]++;
+            }
+
+            return share;
+        }
+
+        /// <summary>마차의 진행 방향에서 처음 만나는 창고입니다. 없으면 null입니다.</summary>
+        private Node WarehouseAhead(Line line, Cart cart)
+        {
+            Node warehouse = null;
+            Walk(line, cart.PointIndex, cart.Direction, node =>
+            {
+                if (node.Type != NodeType.Warehouse)
+                {
+                    return false;
+                }
+
+                warehouse = node;
+                return true;
+            });
+            return warehouse;
+        }
+
+        /// <summary>
         /// 농장·대장간에서 마차가 자원별로 몇 개까지 들고 갈지 정합니다(이미 실은 것 포함).
         /// 요새 몫을 먼저 정하고, 남는 자리는 여분으로 채웁니다. 두 자원을 모두 내는 노선은 여분을 자원마다 절반까지만 실어
         /// 한 자원이 다른 자원의 자리를 막지 않게 합니다.
@@ -98,7 +153,18 @@ namespace LineDefense.Core
                 available[(int)ProductOf(node)] += node.Stock + 1;
             }
 
-            var targets = AllocateToForts(cart, FortsOnRoute(line, cart), capacity, available);
+            var forts = FortsOnRoute(line, cart);
+            if (forts.Count == 0)
+            {
+                // 다음 창고까지 요새가 없으면 그 창고에 쌓는 것이 목표
+                var warehouse = WarehouseAhead(line, cart);
+                if (warehouse != null)
+                {
+                    return AllocateToWarehouse(warehouse, capacity, available);
+                }
+            }
+
+            var targets = AllocateToForts(cart, forts, capacity, available);
 
             var lineMakes = new bool[2];
             foreach (int id in line.Nodes)

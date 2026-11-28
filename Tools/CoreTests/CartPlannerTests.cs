@@ -81,6 +81,61 @@ namespace CoreTests
         }
 
         [Fact]
+        public void FillsTheCartForTheWarehouseWhenNoFortIsOnTheRoute()
+        {
+            var (game, cart, stops) = Build(NodeType.Farm, NodeType.Warehouse, NodeType.Forge);
+            Node farm = stops[0], warehouse = stops[1];
+            warehouse.SlotFood = warehouse.SlotWeapon = 6;
+            farm.Stock = 4;
+
+            RunUntil(game, () => farm.Stock < 4);
+
+            // 노선에 대장간도 있지만 창고 너머라서 식량 자리를 절반으로 줄이지 않음
+            Assert.Equal(game.CartCapacity(), cart.Food);
+        }
+
+        [Fact]
+        public void StockpilesInTheWarehouseUntilItsSlotsAreFull()
+        {
+            var (game, cart, stops) = Build(NodeType.Farm, NodeType.Warehouse);
+            Node farm = stops[0], warehouse = stops[1];
+            warehouse.SlotFood = 6;
+
+            for (int step = 0; step < 3000; step++)
+            {
+                farm.Stock = 4;
+                game.Step(.05f);
+                if (game.Phase != Phase.Countdown)
+                {
+                    break;
+                }
+            }
+
+            Assert.Equal(6, warehouse.Food);
+            // 창고가 가득 차면 내리지 못할 짐은 더 싣지 않음
+            Assert.Equal(0, cart.Food);
+        }
+
+        [Fact]
+        public void TakesNothingForAWarehouseWithNoRoom()
+        {
+            var (game, cart, stops) = Build(NodeType.Farm, NodeType.Warehouse);
+            Node farm = stops[0], warehouse = stops[1];
+            warehouse.SlotFood = warehouse.Food = 6;
+            farm.Stock = 4;
+
+            // 마차가 농장을 지나 창고에 닿을 만큼 진행
+            for (int step = 0; step < 200; step++)
+            {
+                farm.ProdTimer = 0f;
+                game.Step(.05f);
+            }
+
+            Assert.Equal(4, farm.Stock);
+            Assert.Equal(0, cart.Food);
+        }
+
+        [Fact]
         public void LoadNeverExceedsCapacityWhileTheBotPlays()
         {
             for (int seed = 1; seed <= 20; seed++)

@@ -18,6 +18,11 @@ namespace LineDefense.View
         // 그리는 순서. 스프라이트 프리팹의 정렬 순서(굴 5, 정거장 20대, 마차 30대, 몬스터 40대, 건설 미리보기 55)와 맞춤
         private const int GroundOrder = 0, LinesOrder = 10, FxOrder = 50;
 
+        // 연결 안 된 건물에서 PassHit 안으로 지나는 노선은 PassRadius 구간을 통과 표시로 그림.
+        // 점선이 건물 그림과 연결 고리에 가리지 않도록 PassRadius를 고리보다 크게 둠. 조각 길이와 고리 반지름도 월드 단위
+        private const float PassHit = 22f, PassRadius = 40f, PassStep = 2f, LinkRingRadius = 19f;
+
+        private readonly List<Vector2> _passedNodes = new List<Vector2>(4);
         private readonly ShapeBatch _ground = new ShapeBatch("Ground");
         private readonly ShapeBatch _lines = new ShapeBatch("Lines");
         private readonly ShapeBatch _effectsBatch = new ShapeBatch("Fx");
@@ -180,6 +185,154 @@ namespace LineDefense.View
             }
         }
 
+        // 연결되지 않은 건물 위를 지나는 부분은 끊고 가늘고 흐린 점선으로 그려, 정차하지 않는다는 것을 보임
+        private void DrawRoute(Game game, Line line, Color color)
+        {
+            var points = line.Points;
+            int segmentCount = line.Loop ? points.Count : points.Count - 1;
+            _passedNodes.Clear();
+            foreach (var node in game.Nodes)
+            {
+                if (line.Nodes.Contains(node.Id))
+                {
+                    continue;
+                }
+
+                var center = node.Position.ToVector2();
+                for (int i = 0; i < segmentCount; i++)
+                {
+                    if (DistanceToSegment(center, points[i].Position.ToVector2(), points[(i + 1) % points.Count].Position.ToVector2()) < PassHit)
+                    {
+                        _passedNodes.Add(center);
+                        break;
+                    }
+                }
+            }
+
+            _points.Clear();
+            if (_passedNodes.Count == 0)
+            {
+                foreach (var point in points)
+                {
+                    _points.Add(point.Position.ToVector2());
+                }
+
+                _lines.Polyline(_points, 7f, color, line.Loop, true);
+                return;
+            }
+
+            // 짧은 조각으로 나눠 가려지는지 보고, 같은 상태가 이어지는 조각끼리 한 번에 그림
+            bool hidden = false;
+            for (int i = 0; i < segmentCount; i++)
+            {
+                Vector2 start = points[i].Position.ToVector2(), end = points[(i + 1) % points.Count].Position.ToVector2();
+                int pieces = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(start, end) / PassStep));
+                for (int piece = 0; piece < pieces; piece++)
+                {
+                    Vector2 from = Vector2.Lerp(start, end, piece / (float)pieces), to = Vector2.Lerp(start, end, (piece + 1) / (float)pieces);
+                    bool pieceHidden = IsNearPassedNode((from + to) * 0.5f);
+                    if (_points.Count > 0 && pieceHidden != hidden)
+                    {
+                        FlushRoute(color, hidden);
+                    }
+
+                    if (_points.Count == 0)
+                    {
+                        _points.Add(from);
+                        hidden = pieceHidden;
+                    }
+
+                    // 직선 조각의 중간 점은 필요 없으므로 마지막 점을 늘림
+                    if (piece > 0 && _points.Count > 1)
+                    {
+                        _points[_points.Count - 1] = to;
+                    }
+                    else
+                    {
+                        _points.Add(to);
+                    }
+                }
+            }
+
+            FlushRoute(color, hidden);
+        }
+
+        private void FlushRoute(Color color, bool hidden)
+        {
+            if (hidden)
+            {
+                _lines.Dashed(_points, 3f, Palette.WithAlpha(color, 0.7f), 5f, 4f);
+            }
+            else
+            {
+                _lines.Polyline(_points, 7f, color, false, true);
+            }
+
+            _points.Clear();
+        }
+
+        private bool IsNearPassedNode(Vector2 point)
+        {
+            foreach (var center in _passedNodes)
+            {
+                if ((point - center).sqrMagnitude < PassRadius * PassRadius)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end)
+        {
+            var segment = end - start;
+            float lengthSquared = segment.sqrMagnitude;
+            float k = lengthSquared > 0f ? Mathf.Clamp01(Vector2.Dot(point - start, segment) / lengthSquared) : 0f;
+            return Vector2.Distance(point, start + segment * k);
+        }
+
+        // 창고 둘레에 연결된 노선 색의 고리를 두름. 노선이 여럿이면 고리를 색마다 나눔
+        private void DrawWarehouseLinks(Game game)
+        {
+            foreach (var node in game.Nodes)
+            {
+                if (node.Type != NodeType.Warehouse)
+                {
+                    continue;
+                }
+
+                int count = game.LineCountWith(node.Id);
+                if (count == 0)
+                {
+                    continue;
+                }
+
+                var center = node.Position.ToVector2();
+                float span = Mathf.PI * 2f / count, gap = count > 1 ? 0.22f : 0f;
+                int index = 0;
+                foreach (var line in game.Lines)
+                {
+                    if (!line.Nodes.Contains(node.Id))
+                    {
+                        continue;
+                    }
+
+                    // 위(-90도)에서 시작함. 월드 좌표는 y가 아래 방향
+                    float first = -Mathf.PI / 2f + span * index++ + gap * 0.5f, sweep = span - gap;
+                    int steps = Mathf.Max(6, Mathf.CeilToInt(sweep * LinkRingRadius / 4f));
+                    _points.Clear();
+                    for (int step = 0; step <= steps; step++)
+                    {
+                        float angle = first + sweep * step / steps;
+                        _points.Add(center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * LinkRingRadius);
+                    }
+
+                    _lines.Polyline(_points, 4.5f, Palette.LineColor(line.ColorIndex), false, true);
+                }
+            }
+        }
+
         private void DrawLines(Game game, ViewState view)
         {
             foreach (var line in game.Lines)
@@ -190,13 +343,7 @@ namespace LineDefense.View
                 }
 
                 var color = Palette.LineColor(line.ColorIndex);
-                _points.Clear();
-                foreach (var point in line.Points)
-                {
-                    _points.Add(point.Position.ToVector2());
-                }
-
-                _lines.Polyline(_points, 7f, color, line.Loop, true);
+                DrawRoute(game, line, color);
                 game.Handles(line, _handles);
                 foreach (var handle in _handles)
                 {
@@ -204,6 +351,8 @@ namespace LineDefense.View
                     _lines.Line(handle.Position.X - handle.Direction.Y * 10f, handle.Position.Y + handle.Direction.X * 10f, handle.Position.X + handle.Direction.Y * 10f, handle.Position.Y - handle.Direction.X * 10f, 6f, color, true);
                 }
             }
+
+            DrawWarehouseLinks(game);
             if (!view.Dragging || view.DragLine == null)
             {
                 return;
