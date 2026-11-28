@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using LineDefense.Core;
 using UnityEngine;
@@ -12,23 +11,13 @@ namespace LineDefense.View.Ui
     {
         private const string InkHex = "#23261F";
         private const string DangerHex = "#D23E2C";
-        private const string MutedHex = "#6F7568";
         private const float Padding = 14f;
-        private const float Cell = 18f;
 
-        [SerializeField] private IconSet _icons;
         [SerializeField] private RectTransform _fort, _store;
         [SerializeField] private Text _fortTitle, _fortInfo, _fortGold;
         [SerializeField] private ConfigUpgradeRow _attackRow, _speedRow;
-        [SerializeField] private RectTransform _head, _stepRow, _cellBox;
-        [SerializeField] private Image _headColor;
-        [SerializeField] private Text _headTitle, _stepLabel, _stepValue;
-        [SerializeField] private UiButton _minus, _plus;
-        [SerializeField] private ConfigCell _cellPrefab;
-        [SerializeField] private Text _info0, _info1, _info2;
         [SerializeField] private Button _close;
 
-        private readonly List<ConfigCell> _cells = new List<ConfigCell>();
         private Game _game;
         private ViewState _view;
         private bool _open;
@@ -154,8 +143,6 @@ namespace LineDefense.View.Ui
             _open = true;
 
             bool fort = node.Type == NodeType.Fort;
-            bool stable = node.Type == NodeType.Stable;
-            Line line = stable ? _game.LineById(node.LineId) : null;
             Show(_fort.gameObject, fort);
             Show(_store.gameObject, false);
 
@@ -263,22 +250,6 @@ namespace LineDefense.View.Ui
         {
             SetPosition(rectTransform, x, y);
             var size = new Vector2(width, height);
-            if (rectTransform.sizeDelta != size)
-            {
-                rectTransform.sizeDelta = size;
-            }
-        }
-
-        // 세로 가운데 기준 요소의 가로 위치와 폭만 바꿈
-        private static void SetX(RectTransform rectTransform, float x, float width)
-        {
-            var position = new Vector2(x, 0f);
-            if (rectTransform.anchoredPosition != position)
-            {
-                rectTransform.anchoredPosition = position;
-            }
-
-            var size = new Vector2(width, rectTransform.sizeDelta.y);
             if (rectTransform.sizeDelta != size)
             {
                 rectTransform.sizeDelta = size;

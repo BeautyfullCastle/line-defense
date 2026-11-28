@@ -1,3 +1,4 @@
+using System;
 using LineDefense.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -106,7 +107,7 @@ namespace LineDefense.View.Ui.Proto
                 return;
             }
 
-            int signature = _game.Wave * 31 + string.Join(",", _game.RewardChoices).GetHashCode();
+            int signature = HashCode.Combine(_game.SupplyCount, _ui.Dialogue.Active);
             if (signature == _rewardSignature)
             {
                 return;

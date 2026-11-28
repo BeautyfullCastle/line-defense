@@ -46,10 +46,22 @@ namespace LineDefense.View.Ui.Proto
             _sideTray = _kit.Node(area, "Tray", 0f, 0f, SideWidth, 0f);
         }
 
+        private readonly List<Node> _sideNodes = new List<Node>();
+
+        // 매 프레임 불리므로 목록을 새로 만들지 않고 재사용함
         private List<Node> NodesOf(BuildKind kind)
         {
             var type = kind == BuildKind.Stable ? NodeType.Stable : kind == BuildKind.Fort ? NodeType.Fort : NodeType.Warehouse;
-            return _game.Nodes.FindAll(node => node.Type == type);
+            _sideNodes.Clear();
+            foreach (var node in _game.Nodes)
+            {
+                if (node.Type == type)
+                {
+                    _sideNodes.Add(node);
+                }
+            }
+
+            return _sideNodes;
         }
 
         private int TokensOf(BuildKind kind) => kind == BuildKind.Stable ? _game.StableTokens : kind == BuildKind.Fort ? _game.FortTokens : _game.WarehouseTokens;

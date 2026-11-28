@@ -75,6 +75,23 @@ namespace CoreTests
         }
 
         [Fact]
+        public void NoSupplyArrivesOnTheTickTheWallFalls()
+        {
+            var game = NewGame(10f);
+            while (game.SupplyCountdown > .05f)
+            {
+                game.Step(.05f);
+            }
+
+            game.Wall = 0f;
+            game.Step(.05f);
+
+            Assert.Equal(Phase.Over, game.Phase);
+            Assert.Equal(0, game.SupplyCount);
+            Assert.Empty(game.RewardChoices);
+        }
+
+        [Fact]
         public void ClearingAWaveGivesNoSupplyButStillExpandsAndAddsRoutes()
         {
             var game = NewGame(10000f);

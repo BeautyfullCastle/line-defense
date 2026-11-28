@@ -242,7 +242,8 @@ namespace LineDefense.Core
 
             // 보급은 침공과 상관없이 정해진 시간마다 옴
             SupplyCountdown -= dt;
-            if (SupplyCountdown <= 0f)
+            // 같은 틱에 성벽이 무너지면 보급 창과 게임 오버가 겹치므로 성벽이 남아 있을 때만 받음
+            if (SupplyCountdown <= 0f && Wall > 0f)
             {
                 ArriveSupply();
             }
