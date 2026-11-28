@@ -40,3 +40,6 @@ mono_crash.*
 
 # contents-loader 빌드 출력
 /ContentsBuild/
+
+# 게임 폴더 안에 따로 생긴 Unity 프로젝트. 게임에 쓰지 않음
+/My project (2)/
