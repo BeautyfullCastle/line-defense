@@ -10,6 +10,9 @@ namespace LineDefense.View.Ui
 
         [SerializeField] private Text _text;
 
+        /// <summary>지정하면 이 창 대신 그쪽에 알림을 보냅니다.</summary>
+        public System.Action<string> Redirect;
+
         private float _left;
         private float _topInset = 60f;
 
@@ -31,6 +34,12 @@ namespace LineDefense.View.Ui
         {
             if (string.IsNullOrEmpty(msg))
             {
+                return;
+            }
+
+            if (Redirect != null)
+            {
+                Redirect(msg);
                 return;
             }
 

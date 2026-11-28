@@ -7,6 +7,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace LineDefense.Tests
 {
@@ -17,7 +18,7 @@ namespace LineDefense.Tests
     public sealed class GameUiTests
     {
         private const float BootTimeoutSeconds = 15f;
-        private const string HelpButtonText = "도움말";
+        private const string HelpButtonName = "HelpButton";
 
         private GameObject _boot;
         private UiRoot _ui;
@@ -53,15 +54,15 @@ namespace LineDefense.Tests
         [UnityTest]
         public IEnumerator VisibleButtonsReceivePointer()
         {
-            var buttons = Object.FindObjectsByType<UiButton>(FindObjectsSortMode.None)
-                .Where(button => button.isActiveAndEnabled)
+            var buttons = Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
+                .Where(button => button.isActiveAndEnabled && button.IsInteractable())
                 .ToList();
             Assert.That(buttons, Is.Not.Empty);
 
             var blocked = new List<string>();
             foreach (var button in buttons)
             {
-                var top = TopHitAt(CenterOnScreen(button.RectTransform));
+                var top = TopHitAt(CenterOnScreen((RectTransform)button.transform));
                 if (top == null || !top.transform.IsChildOf(button.transform))
                 {
                     blocked.Add($"{button.name} -> {(top == null ? "nothing" : top.name)}");
@@ -75,12 +76,12 @@ namespace LineDefense.Tests
         [UnityTest]
         public IEnumerator HelpButtonOpensHelp()
         {
-            var helpButton = Object.FindObjectsByType<UiButton>(FindObjectsSortMode.None)
-                .FirstOrDefault(button => button.isActiveAndEnabled && button.Label != null && button.Label.text == HelpButtonText);
+            var helpButton = Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
+                .FirstOrDefault(button => button.isActiveAndEnabled && button.name == HelpButtonName);
             Assert.That(helpButton, Is.Not.Null, "Help button not found.");
             Assert.That(_ui.Help.IsOpen, Is.False);
 
-            ClickAt(CenterOnScreen(helpButton.RectTransform));
+            ClickAt(CenterOnScreen((RectTransform)helpButton.transform));
             yield return null;
 
             Assert.That(_ui.Help.IsOpen, Is.True);

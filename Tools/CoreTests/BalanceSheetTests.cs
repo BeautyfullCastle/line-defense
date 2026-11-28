@@ -10,8 +10,10 @@ namespace CoreTests
 {
     public class BalanceSheetTests
     {
-        // 시트에 없어도 되는 상수. 창고 순서도 구현에만 쓰는 값
-        private static readonly string[] CodeOnlyKeys = { "WH_RESERVE", "WH_MIN_TRANSFER" };
+        private static int ValueSheetCount => BalanceSheet.ValueSheetNames.Length;
+
+        // 기본 시트에는 모든 상수가 있어야 함
+        private static readonly string[] CodeOnlyKeys = new string[0];
 
         private static string RepoFile(string relativePath)
         {
@@ -59,7 +61,7 @@ namespace CoreTests
             byte[] x = Xlsx(new[]
             {
                 ("Other", "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>다른 시트</t></is></c></row>"),
-                (BalanceSheet.SheetName,
+                (BalanceSheet.ValueSheetNames[0],
                     "<row r=\"3\"><c r=\"B3\" t=\"s\"><v>0</v></c><c r=\"D3\" t=\"s\"><v>1</v></c></row>" +
                     "<row r=\"4\"><c r=\"A4\" t=\"s\"><v>2</v></c></row>" +
                     "<row r=\"5\"><c r=\"B5\" t=\"inlineStr\"><is><t>RANGE</t></is></c><c r=\"D5\"><v>200</v></c></row>" +
@@ -72,6 +74,7 @@ namespace CoreTests
             Assert.Equal(3, data.Values.Count);
             Assert.Equal(200f, data.Values["RANGE"]);
             Assert.Null(data.Supply); // 보급 선택지 시트가 없으면 코드 기본 표
+            Assert.Equal(ValueSheetCount - 1, data.Warnings.Count);
 
             var balance = new Balance();
             var applyResult = BalanceSheet.ApplyTo(balance, data);
@@ -94,7 +97,7 @@ namespace CoreTests
 
         private static byte[] SupplyXlsx(string rows) => Xlsx(new[]
         {
-            (BalanceSheet.SheetName, BalanceRows),
+            (BalanceSheet.ValueSheetNames[0], BalanceRows),
             (BalanceSheet.SupplySheetName,
                 "<row r=\"4\"><c r=\"A4\" t=\"inlineStr\"><is><t>ID</t></is></c><c r=\"B4\" t=\"inlineStr\"><is><t>값</t></is></c>" +
                 "<c r=\"C4\" t=\"inlineStr\"><is><t>등장 가중치</t></is></c><c r=\"D4\" t=\"inlineStr\"><is><t>최대 선택 횟수</t></is></c>" +
@@ -107,7 +110,7 @@ namespace CoreTests
         {
             byte[] x = SupplyXlsx(
                 SupplyRow(6, "SUP_GOLD", "40", "50", null, "3") +
-                SupplyRow(7, "CART_SPD_UP", "0.9", "10", "6", "1") +
+                SupplyRow(7, "WALL_REPAIR", "0.9", "10", "6", "1") +
                 SupplyRow(8, Supply.GoldGrowId, "7", null, null, null) +
                 SupplyRow(9, "SUP_UNKNOWN", "1", "1", null, "1"));
             Assert.True(BalanceSheet.TryRead(x, out var data, out string errorMessage), errorMessage);
@@ -120,9 +123,9 @@ namespace CoreTests
             Assert.Equal(50f, gold.Weight);
             Assert.Equal(0, gold.MaxPicks);
             Assert.Equal(3, gold.FirstWave);
-            var cartSpeedSupply = game.Supplies["cartSpd"];
-            Assert.Null(cartSpeedSupply.Value); // 값은 밸런스 시트 CART_SPD_UP을 씀
-            Assert.Equal(6, cartSpeedSupply.MaxPicks);
+            var wallSupply = game.Supplies["wall"];
+            Assert.Null(wallSupply.Value); // 값은 밸런스 값 WALL_REPAIR를 씀
+            Assert.Equal(6, wallSupply.MaxPicks);
             Assert.Equal(7f, game.GoldSupplyGrowth);
             Assert.Equal(new[] { "SUP_UNKNOWN" }, applyResult.Unknown);
             Assert.Contains(applyResult.Changed, change => change.Key == "SUP_GOLD 등장 가중치" && change.From == 20f && change.To == 50f);
@@ -141,10 +144,10 @@ namespace CoreTests
         [Fact]
         public void Supply_WarnsWhenHeaderIsMissing_AndUsesCodeTable()
         {
-            byte[] x = Xlsx(new[] { (BalanceSheet.SheetName, BalanceRows), (BalanceSheet.SupplySheetName, "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>") }, new string[0]);
+            byte[] x = Xlsx(new[] { (BalanceSheet.ValueSheetNames[0], BalanceRows), (BalanceSheet.SupplySheetName, "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>") }, new string[0]);
             Assert.True(BalanceSheet.TryRead(x, out var data, out _));
             Assert.Null(data.Supply);
-            Assert.Single(data.Warnings);
+            Assert.Single(data.Warnings, warning => warning.Contains(BalanceSheet.SupplySheetName));
         }
 
         [Fact]
@@ -158,7 +161,7 @@ namespace CoreTests
         [Fact]
         public void Read_FailsWhenHeaderIsMissing()
         {
-            byte[] x = Xlsx(new[] { (BalanceSheet.SheetName, "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>") }, new string[0]);
+            byte[] x = Xlsx(new[] { (BalanceSheet.ValueSheetNames[0], "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>") }, new string[0]);
             Assert.False(BalanceSheet.TryRead(x, out _, out string errorMessage));
             Assert.Contains("코드 상수", errorMessage);
         }

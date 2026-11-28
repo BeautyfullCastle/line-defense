@@ -91,7 +91,8 @@ namespace SimRunner
                         PrintTrace(game);
                     }
                 }
-                int survived = game.Phase == Phase.Countdown || game.Phase == Phase.Reward ? game.Wave : game.Wave - 1;
+                var phase = game.Phase == Phase.Reward ? game.PhaseAfterReward : game.Phase;
+                int survived = phase == Phase.Countdown ? game.Wave : game.Wave - 1;
                 reached.Add(survived);
                 Console.WriteLine("run " + (runIndex + 1).ToString().PadLeft(2) + ": wave " + survived.ToString().PadLeft(2)
                     + (game.Over ? " (lost)" : " (alive)") + "  kills " + game.Kills + "  delivered " + game.Delivered + "  T " + game.ElapsedTime.ToString("0", CultureInfo.InvariantCulture));

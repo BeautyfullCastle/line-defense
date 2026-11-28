@@ -147,16 +147,18 @@ namespace LineDefense.Core
                 node = new Node { Id = _nextNodeId++, Type = NodeType.Stable, Position = position, Born = ElapsedTime };
                 node.LineId = node.Id;
                 Nodes.Add(node);
-                var line = new Line { Id = node.Id, ColorIndex = color, CartFoodSlots = (int)Math.Ceiling(CartCapacity() / 2.0) };
+                var line = new Line { Id = node.Id, ColorIndex = color };
                 line.Nodes.Add(node.Id);
                 Lines.Add(line);
                 Rebuild(line);
-                line.Carts.Add(NewCart(line));
+                for (int i = 0; i < Math.Max(1, RoundToInt(Balance.LINE_START_CARTS)); i++)
+                {
+                    line.Carts.Add(NewCart(line));
+                }
             }
             else if (kind == BuildKind.Warehouse)
             {
-                int food = (int)Math.Ceiling(WarehouseCapacity() / 2.0);
-                node = new Node { Id = _nextNodeId++, Type = NodeType.Warehouse, Position = position, SlotFood = food, SlotWeapon = WarehouseCapacity() - food, Born = ElapsedTime };
+                node = new Node { Id = _nextNodeId++, Type = NodeType.Warehouse, Position = position, Born = ElapsedTime };
                 Nodes.Add(node);
                 Bark("warehouse", LineTexts.One("aide", "창고가 섰습니다. 여러 노선을 이 창고에서 만나게 하면, 한 노선이 내려 둔 짐을 다른 노선들이 실어 갑니다."));
             }
@@ -205,7 +207,7 @@ namespace LineDefense.Core
                 }
             }
 
-            return new Cart { Position = stable.Position, PointIndex = pointIndex, Direction = 1, Dwell = .3f, SlotFood = line.CartFoodSlots, SlotWeapon = CartCapacity() - line.CartFoodSlots };
+            return new Cart { Position = stable.Position, PointIndex = pointIndex, Direction = 1, Dwell = .3f };
         }
 
         /// <summary>

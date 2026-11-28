@@ -11,7 +11,7 @@ namespace LineDefense.Core
     /// <summary>밸런스 시트 파일에서 읽은 값입니다.</summary>
     public sealed class BalanceSheetData
     {
-        /// <summary>"밸런스" 시트의 코드 상수 → 값입니다.</summary>
+        /// <summary>값 시트들의 코드 상수 → 값입니다.</summary>
         public Dictionary<string, float> Values;
 
         /// <summary>"보급 선택지" 시트의 ID → 행입니다. 시트가 없거나 읽지 못하면 null입니다.</summary>
@@ -22,19 +22,21 @@ namespace LineDefense.Core
     }
 
     /// <summary>
-    /// 기획 밸런스 시트(xlsx)를 읽습니다. "밸런스" 시트에서 코드 상수와 값을,
+    /// 기획 밸런스 시트(xlsx, v2 형식)를 읽습니다. 값 시트의 "코드 상수"·"값" 표와 건물 업그레이드 표를,
     /// "보급 선택지" 시트에서 ID, 값, 등장 가중치, 최대 선택 횟수, 첫 등장 웨이브를 읽습니다.
     /// 머리글 이름으로 열을 찾으므로 열 순서가 바뀌어도 됩니다.
     /// </summary>
     public static class BalanceSheet
     {
-        /// <summary>밸런스 값을 읽는 시트 이름입니다. 없으면 첫 시트를 읽습니다.</summary>
-        public const string SheetName = "밸런스";
 
         /// <summary>보급 선택지를 읽는 시트 이름입니다. 없으면 보급 선택지는 코드 기본 표를 씁니다.</summary>
         public const string SupplySheetName = "보급 선택지";
 
+        /// <summary>밸런스 값을 읽는 시트 이름입니다. 첫 시트는 반드시 있어야 합니다.</summary>
+        public static readonly string[] ValueSheetNames = { "공통", "마굿간·마차", "창고", "요새" };
+
         private const string KeyHeader = "코드 상수", ValueHeader = "값";
+        private const string StepHeader = "레벨당 변화", SideHeader = "부가 레벨당 변화", LevelHeader = "최대 레벨", CostHeader = "1레벨 비용", CostUpHeader = "레벨당 비용 증가";
         private const string IdHeader = "ID", WeightHeader = "등장 가중치", MaxHeader = "최대 선택 횟수", FirstHeader = "첫 등장 웨이브";
 
         private static readonly Regex s_keyPattern = new Regex("^[A-Z][A-Z0-9_]*$");
@@ -54,16 +56,29 @@ namespace LineDefense.Core
                 using (var archive = new ZipArchive(new MemoryStream(xlsx), ZipArchiveMode.Read))
                 {
                     var book = new XlsxWorkbook(archive);
-                    var rows = book.Rows(SheetName, true);
-                    if (rows == null)
+                    var sheetData = new BalanceSheetData { Values = new Dictionary<string, float>() };
+                    foreach (string sheetName in ValueSheetNames)
                     {
-                        error = "시트를 찾지 못했습니다.";
-                        return false;
-                    }
-                    var sheetData = new BalanceSheetData { Values = ExtractValues(rows, out error) };
-                    if (sheetData.Values == null)
-                    {
-                        return false;
+                        var rows = book.Rows(sheetName, false);
+                        if (rows == null)
+                        {
+                            // 첫 시트가 없으면 다른 형식의 파일로 봄
+                            if (sheetName == ValueSheetNames[0])
+                            {
+                                error = sheetName + " 시트를 찾지 못했습니다.";
+                                return false;
+                            }
+
+                            sheetData.Warnings.Add(sheetName + " 시트가 없어 그 값은 바꾸지 않습니다.");
+                            continue;
+                        }
+
+                        int found = ExtractValues(rows, sheetData) + ExtractUpgrades(rows, sheetData);
+                        if (found == 0)
+                        {
+                            error = Missing(sheetName, KeyHeader, ValueHeader);
+                            return false;
+                        }
                     }
 
                     var supplyRows = book.Rows(SupplySheetName, false);
@@ -120,16 +135,16 @@ namespace LineDefense.Core
             return result;
         }
 
-        private static Dictionary<string, float> ExtractValues(List<Dictionary<string, string>> rows, out string error)
+        // "코드 상수"·"값" 표를 읽고 읽은 개수를 돌려줌
+        private static int ExtractValues(List<Dictionary<string, string>> rows, BalanceSheetData data)
         {
-            error = null;
             var cols = FindColumns(rows, out int start, KeyHeader, ValueHeader);
             if (cols == null)
             {
-                error = Missing(SheetName, KeyHeader, ValueHeader);
-                return null;
+                return 0;
             }
-            var values = new Dictionary<string, float>();
+
+            int count = 0;
             for (int i = start; i < rows.Count; i++)
             {
                 // 계산값 행은 코드 상수 칸이 비어 있어 건너뜀
@@ -141,15 +156,56 @@ namespace LineDefense.Core
                 float? value = Num(rows[i], cols[ValueHeader]);
                 if (value != null)
                 {
-                    values[key] = value.Value;
+                    SetValue(data, key, value.Value);
+                    count++;
                 }
             }
-            if (values.Count == 0)
+
+            return count;
+        }
+
+        // 건물 업그레이드 표의 한 행(ID)을 ID_STEP, ID_SIDE, ID_MAX, ID_COST, ID_COSTUP 상수로 읽음
+        private static int ExtractUpgrades(List<Dictionary<string, string>> rows, BalanceSheetData data)
+        {
+            var cols = FindColumns(rows, out int start, IdHeader, StepHeader, LevelHeader, CostHeader, CostUpHeader, SideHeader);
+            if (cols == null)
             {
-                error = "읽은 값이 없습니다.";
-                return null;
+                return 0;
             }
-            return values;
+
+            int count = 0;
+            // 업그레이드 행은 머리글 바로 아래에 이어지고, ID가 아닌 행에서 끝남
+            for (int i = start; i < rows.Count && TryKey(rows[i], cols[IdHeader], out string id); i++)
+            {
+                void Read(string header, string suffix)
+                {
+                    float? value = Num(rows[i], cols[header]);
+                    if (value != null)
+                    {
+                        SetValue(data, id + suffix, value.Value);
+                        count++;
+                    }
+                }
+
+                Read(StepHeader, "_STEP");
+                Read(LevelHeader, "_MAX");
+                Read(CostHeader, "_COST");
+                Read(CostUpHeader, "_COSTUP");
+                Read(SideHeader, "_SIDE");
+            }
+
+            return count;
+        }
+
+        private static void SetValue(BalanceSheetData data, string key, float value)
+        {
+            if (data.Values.ContainsKey(key))
+            {
+                data.Warnings.Add("상수 " + key + "가 두 번 있습니다. 첫 값만 씁니다.");
+                return;
+            }
+
+            data.Values[key] = value;
         }
 
         private static Dictionary<string, SupplyRow> ExtractSupply(List<Dictionary<string, string>> rows, List<string> warnings)
@@ -165,6 +221,12 @@ namespace LineDefense.Core
             {
                 // 구분 제목 행과 아래쪽 계산 표는 ID 칸이 비어 있거나 ID 모양이 아니라 건너뜀
                 if (!TryKey(rows[i], cols[IdHeader], out string id))
+                {
+                    continue;
+                }
+
+                // 아래쪽 "목록에서 뺀 선택지" 표는 ID만 있고 값과 가중치가 없음
+                if (Num(rows[i], cols[ValueHeader]) == null && Num(rows[i], cols[WeightHeader]) == null)
                 {
                     continue;
                 }

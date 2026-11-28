@@ -87,9 +87,8 @@ namespace LineDefense.View.Ui
                 }
             }
 
-            int speedPercent = Mathf.RoundToInt(100f * (1f + game.Balance.CART_SPD_UP * game.CartSpeedLevel));
             int pendingStable = Pending?.Invoke(BuildKind.Stable) ?? 0, pendingFort = Pending?.Invoke(BuildKind.Fort) ?? 0, pendingWarehouse = Pending?.Invoke(BuildKind.Warehouse) ?? 0;
-            int key = HashCode.Combine(game.StableTokens - pendingStable, game.FortTokens - pendingFort, game.WarehouseTokens - pendingWarehouse, game.CartCapacity(), speedPercent, game.WarehouseCapacity(), game.CartTokens);
+            int key = HashCode.Combine(game.StableTokens - pendingStable, game.FortTokens - pendingFort, game.WarehouseTokens - pendingWarehouse, game.CartTokens);
             if (key != _infoKey)
             {
                 _infoKey = key;
@@ -98,7 +97,7 @@ namespace LineDefense.View.Ui
                     SetText(_counts[i], Mathf.Max(0, Token(game, s_kinds[i]) - (Pending?.Invoke(s_kinds[i]) ?? 0)).ToString());
                 }
 
-                string cartInfo = $"마차 적재 <color={InkHex}><b>{game.CartCapacity()}</b></color> · 속도 <color={InkHex}><b>{speedPercent}%</b></color> · 창고 보관 <color={InkHex}><b>{game.WarehouseCapacity()}</b></color>";
+                string cartInfo = "마차 적재·속도는 마굿간마다 올립니다";
                 if (game.CartTokens > 0)
                 {
                     cartInfo += $"  <color={InkHex}><b>배치 대기 {game.CartTokens}</b></color>";

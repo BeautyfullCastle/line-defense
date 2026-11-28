@@ -8,7 +8,7 @@ namespace LineDefense.Core
     {
         // ---------- 시뮬레이션 ----------
 
-        /// <summary>dt초만큼 진행합니다. 정비 단계와 종료 상태에서는 아무것도 하지 않습니다.</summary>
+        /// <summary>dt초만큼 진행합니다. 보급을 고르는 동안과 종료 상태에서는 아무것도 하지 않습니다.</summary>
         public void Step(float dt)
         {
             if (Phase == Phase.Reward || Phase == Phase.Over)
@@ -216,7 +216,7 @@ namespace LineDefense.Core
                     Gold += Balance.GOLD_PER_KILL;
                 }
 
-                if (Gold >= UpgradeCost(0) && AnyFortUpgradable())
+                if (Gold >= UpgradeCost(UpgradeType.FortAttack, 0) && AnyFortUpgradable())
                 {
                     Bark("canUpg", LineTexts.One("aide", "전리품으로 골드가 모였습니다. 요새를 눌러 강화하실 수 있습니다. 다만 강한 요새는 더 많이 먹고, 빠른 요새는 화살을 더 씁니다."));
                 }
@@ -225,10 +225,9 @@ namespace LineDefense.Core
 
         private bool AnyFortUpgradable()
         {
-            int max = MaxUpgradeLevel();
             foreach (var node in Nodes)
             {
-                if (node.Type == NodeType.Fort && (node.AttackLevel < max || node.SpeedLevel < max))
+                if (node.Type == NodeType.Fort && (node.AttackLevel < MaxUpgradeLevel(UpgradeType.FortAttack) || node.SpeedLevel < MaxUpgradeLevel(UpgradeType.FortSpeed)))
                 {
                     return true;
                 }
@@ -238,6 +237,19 @@ namespace LineDefense.Core
         }
 
         private void StepPhase(float dt)
+        {
+            StepWave(dt);
+
+            // 보급은 침공과 상관없이 정해진 시간마다 옴
+            SupplyCountdown -= dt;
+            // 같은 틱에 성벽이 무너지면 보급 창과 게임 오버가 겹치므로 성벽이 남아 있을 때만 받음
+            if (SupplyCountdown <= 0f && Wall > 0f)
+            {
+                ArriveSupply();
+            }
+        }
+
+        private void StepWave(float dt)
         {
             if (Phase == Phase.Countdown)
             {
@@ -257,8 +269,7 @@ namespace LineDefense.Core
 
                 if (_spawnQueue.Count == 0 && Monsters.Count == 0)
                 {
-                    Phase = Phase.Reward;
-                    BeforeReward();
+                    CompleteWave();
                 }
             }
         }

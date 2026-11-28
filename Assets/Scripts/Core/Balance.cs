@@ -26,8 +26,10 @@ namespace LineDefense.Core
     /// </summary>
     public sealed class Balance
     {
-        // 마굿간
-        public float CART_BASE_SPEED = 64f, CART_SPD_UP = .25f, CART_BASE_CAP = 4f, CART_CAP_UP = 2f, DWELL = .45f;
+        // 시작 상태
+        public float START_STABLE = 2f, START_FORT = 2f, START_WAREHOUSE = 1f, START_GOLD = 0f;
+        // 마차
+        public float CART_BASE_SPEED = 64f, CART_BASE_CAP = 4f, DWELL = .45f, LINE_START_CARTS = 1f;
         // 요새
         public float RANGE = 165f, FORT_ATK = 150f, FORT_CD = .75f, SHOTS_PER_WEAPON = 4f, FORT_FOOD_EVERY = 8f;
         public float MORALE_UP = .2f, MORALE_DOWN = .2f, FORT_START_MORALE = .4f;
@@ -35,7 +37,9 @@ namespace LineDefense.Core
         // 생산 건물
         public float PROD_RATE = 9.5f, PROD_CAP = 4f, PRODUCER_EVERY = 48f;
         // 창고
-        public float WH_BASE_CAP = 6f, WH_CAP_STEP = 3f, WH_MAX_LINES = 0f, WH_RESERVE = .5f, WH_MIN_TRANSFER = 1f;
+        public float WH_BASE_CAP = 6f, WH_BASE_LINES = 3f, WH_RESERVE = .5f, WH_MIN_TRANSFER = 1f;
+        // 창고에서 멈추는 시간의 배율. 한 번 거치는 손해를 줄여 줌
+        public float WH_DWELL_RATE = .5f;
         // 성벽
         public float WALL_HP = 100f, WALL_UP = 20f, WALL_REPAIR = 40f;
         // 몬스터
@@ -45,11 +49,20 @@ namespace LineDefense.Core
         // 위협 수준
         public float THREAT_START = .4f, THREAT_GROW = .2f;
         public float THREAT_HP_A = .5f, THREAT_HP_B = .5f, THREAT_SPD_A = .8f, THREAT_SPD_B = .2f;
-        // 요새 강화
-        public float GOLD_PER_KILL = 2f, UPG_MAX_LV = 5f, UPG_COST_BASE = 20f, UPG_COST_GROW = 20f;
-        public float ATK_UP_STEP = .5f, ATK_FOOD_STEP = .3f, SPD_UP_STEP = .4f, SPD_AMMO_STEP = 0f;
+        // 골드
+        public float GOLD_PER_KILL = 2f;
+        // 건물별 업그레이드. STEP 레벨당 변화, MAX 기본 최대 레벨, COST 1레벨 비용, COSTUP 레벨당 비용 증가, SIDE 부가 레벨당 변화
+        public float STB_CAP_STEP = 1f, STB_CAP_MAX = 8f, STB_CAP_COST = 18f, STB_CAP_COSTUP = 2f;
+        public float STB_SPEED_STEP = .25f, STB_SPEED_MAX = 4f, STB_SPEED_COST = 20f, STB_SPEED_COSTUP = 20f;
+        public float STB_DWELL_STEP = .25f, STB_DWELL_MAX = 4f, STB_DWELL_COST = 15f, STB_DWELL_COSTUP = 15f;
+        public float WH_CAP_STEP = 1f, WH_CAP_MAX = 12f, WH_CAP_COST = 11f, WH_CAP_COSTUP = 1f;
+        public float WH_LINES_STEP = 1f, WH_LINES_MAX = 3f, WH_LINES_COST = 25f, WH_LINES_COSTUP = 25f;
+        public float FORT_ATK_UP_STEP = .5f, FORT_ATK_UP_SIDE = .3f, FORT_ATK_UP_MAX = 5f, FORT_ATK_UP_COST = 20f, FORT_ATK_UP_COSTUP = 20f;
+        public float FORT_SPD_UP_STEP = .4f, FORT_SPD_UP_SIDE = 0f, FORT_SPD_UP_MAX = 5f, FORT_SPD_UP_COST = 20f, FORT_SPD_UP_COSTUP = 20f;
         // 웨이브 진행
-        public float FIRST_WAVE = 32f, BETWEEN = 24f, ROUTE_EVERY = 3f, ROUTE_MAX = 7f;
+        public float FIRST_WAVE = 32f, BETWEEN = 24f, ROUTE_EVERY = 3f, ROUTE_MAX = 7f, EXPAND_EVERY = 4f;
+        // 보급: 첫 보급까지와 그 뒤 보급 주기(초). 침공과 상관없이 흐름
+        public float SUPPLY_FIRST = 60f, SUPPLY_EVERY = 65f;
 
         /// <summary>시트 "보급 선택지"에서 읽은 행입니다(ID → 행). null이면 Supply의 기본 표를 씁니다.</summary>
         public IReadOnlyDictionary<string, SupplyRow> SupplyRows;
@@ -60,9 +73,11 @@ namespace LineDefense.Core
         // game.js BAL_META에서 정수 여부가 true인 키
         private static readonly HashSet<string> s_intKeys = new HashSet<string>
         {
-            "CART_BASE_CAP", "CART_CAP_UP", "SHOTS_PER_WEAPON", "FORT_CAP", "FORT_START_FOOD", "FORT_START_WEAPON",
-            "PROD_CAP", "WH_BASE_CAP", "WH_CAP_STEP", "WH_MAX_LINES", "WH_MIN_TRANSFER", "MON_BASE",
-            "UPG_MAX_LV", "ROUTE_EVERY", "ROUTE_MAX",
+            "CART_BASE_CAP", "LINE_START_CARTS", "SHOTS_PER_WEAPON", "FORT_CAP", "FORT_START_FOOD", "FORT_START_WEAPON",
+            "PROD_CAP", "WH_BASE_CAP", "WH_BASE_LINES", "WH_MIN_TRANSFER", "MON_BASE", "ROUTE_EVERY", "ROUTE_MAX", "EXPAND_EVERY",
+            "START_STABLE", "START_FORT", "START_WAREHOUSE", "START_GOLD",
+            "STB_CAP_STEP", "STB_CAP_MAX", "STB_SPEED_MAX", "STB_DWELL_MAX", "WH_CAP_STEP", "WH_CAP_MAX", "WH_LINES_STEP", "WH_LINES_MAX",
+            "FORT_ATK_UP_MAX", "FORT_SPD_UP_MAX",
         };
 
         private static Dictionary<string, FieldInfo> BuildFields()

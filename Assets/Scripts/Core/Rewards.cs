@@ -13,8 +13,6 @@ namespace LineDefense.Core
             public Func<string> Desc;
             public Func<bool> Ok;
             public Action Apply;
-            /// <summary>최대 선택 횟수를 강화 상한으로 쓰는 선택지입니다. 선택 횟수로 막지 않습니다.</summary>
-            public bool Capped;
         }
 
         private readonly Dictionary<string, RewardDef> _rewards = new Dictionary<string, RewardDef>();
@@ -25,7 +23,6 @@ namespace LineDefense.Core
 
         private string SupplyName(string k) => Supplies[k].Name;
         private string Times(string k) => SupplyValue(k) > 1f ? " ×" + FormatNumber(SupplyValue(k)) : "";
-        private static string FormatMax(float value) => float.IsPositiveInfinity(value) ? "제한 없음" : FormatNumber(value);
 
         private bool HasWarehouse()
         {
@@ -45,9 +42,9 @@ namespace LineDefense.Core
             return false;
         }
 
-        private void DefineReward(string key, string icon, Func<string> title, Func<string> desc, Func<bool> isEligible, Action apply, bool capped = false)
+        private void DefineReward(string key, string icon, Func<string> title, Func<string> desc, Func<bool> isEligible, Action apply)
         {
-            _rewards[key] = new RewardDef { Icon = icon, Title = title, Desc = desc, Ok = isEligible, Apply = apply, Capped = capped };
+            _rewards[key] = new RewardDef { Icon = icon, Title = title, Desc = desc, Ok = isEligible, Apply = apply };
             _rewardKeys.Add(key);
         }
 
@@ -59,7 +56,7 @@ namespace LineDefense.Core
             DefineReward("fort", "fort", () => SupplyName("fort") + Times("fort"), () => "사거리 안의 몬스터를 공격",
                 () => true, () => FortTokens += RoundToInt(SupplyValue("fort")));
             DefineReward("warehouse", "wh", () => SupplyName("warehouse") + Times("warehouse"),
-                () => "여러 노선을 잇는 환승 거점 · 자원 " + WarehouseCapacity() + "개 보관", () => true, () =>
+                () => "여러 노선을 잇는 환승 거점 · 자원 " + BaseWarehouseCapacity + "개 보관", () => true, () =>
                 {
                     int warehouseCount = WarehouseTokens;
                     foreach (var node in Nodes)
@@ -83,67 +80,51 @@ namespace LineDefense.Core
                 () => GoldSupplyAmount() > 0, () => Gold += GoldSupplyAmount());
             DefineReward("wall", "wall", () => SupplyName("wall"), () => "성벽 내구도 +" + FormatNumber(Balance.WALL_REPAIR),
                 () => Wall < WallMax, () => Wall = MathF.Min(WallMax, Wall + Balance.WALL_REPAIR));
-            DefineReward("cartSpd", "speed", () => SupplyName("cartSpd") + " · 속도 +" + RoundToInt(Balance.CART_SPD_UP * 100f) + "%",
-                () => "모든 마차에 적용 · 현재 " + RoundToInt(100f * (1f + Balance.CART_SPD_UP * CartSpeedLevel)) + "% · 강화 " + CartSpeedLevel + "/" + FormatMax(MaxCartSpeedLevel()),
-                () => CartSpeedLevel < MaxCartSpeedLevel(), () => CartSpeedLevel++, true);
-            DefineReward("cartCap", "cap", () => SupplyName("cartCap") + " · 적재 +" + RoundToInt(Balance.CART_CAP_UP),
-                () => "모든 마차에 적용 · 현재 " + CartCapacity() + "칸 · 강화 " + CartCapacityLevel + "/" + FormatMax(MaxCartCapacityLevel()),
-                () => CartCapacityLevel < MaxCartCapacityLevel(), () =>
-                {
-                    CartCapacityLevel++;
-                    int capacityIncrease = RoundToInt(Balance.CART_CAP_UP), foodIncrease = (int)Math.Ceiling(capacityIncrease / 2.0), weaponIncrease = capacityIncrease - foodIncrease;
-                    foreach (var line in Lines)
-                    {
-                        line.CartFoodSlots += foodIncrease;
-                        foreach (var cart in line.Carts)
-                        {
-                            cart.SlotFood += foodIncrease;
-                            cart.SlotWeapon += weaponIncrease;
-                        }
-                    }
-                }, true);
-            DefineReward("whCap", "whcap", () => SupplyName("whCap") + " · 보관 +" + RoundToInt(Balance.WH_CAP_STEP),
-                () => "모든 창고에 적용 · 현재 " + WarehouseCapacity() + "개 · 확장 " + WarehouseCapacityLevel + "/" + FormatMax(MaxWarehouseCapacityLevel()),
-                () => WarehouseCapacityLevel < MaxWarehouseCapacityLevel() && HasWarehouse(), () =>
-                {
-                    WarehouseCapacityLevel++;
-                    foreach (var node in Nodes)
-                    {
-                        if (node.Type != NodeType.Warehouse)
-                        {
-                            continue;
-                        }
-
-                        node.SlotFood += (int)Math.Ceiling(RoundToInt(Balance.WH_CAP_STEP) / 2.0);
-                        node.SlotWeapon = WarehouseCapacity() - node.SlotFood;
-                    }
-                }, true);
-            // 한계 돌파: 해당 강화가 상한 근처(1회 남음 이하)일 때만 나옴
+            // 한계 돌파: 그 종류 건물의 어떤 업그레이드가 최대 레벨 근처(1단계 이하 남음)일 때만 나옴
             DefineReward("capStable", "capup", () => SupplyName("capStable"),
-                () => "역참 마필 개량 · 수레 개조 최대 횟수 +" + FormatNumber(SupplyValue("capStable")) + " (속도 " + FormatMax(MaxCartSpeedLevel()) + " · 적재 " + FormatMax(MaxCartCapacityLevel()) + "회)",
-                () => SupplyValue("capStable") > 0f && (CartSpeedLevel >= MaxCartSpeedLevel() - 1f || CartCapacityLevel >= MaxCartCapacityLevel() - 1f), () => StableLimitBreaks++);
+                () => "모든 마굿간의 업그레이드 3종 최대 레벨 +" + FormatNumber(SupplyValue("capStable")),
+                () => SupplyValue("capStable") > 0f && AnyNearMax(NodeType.Stable), () => StableLimitBreaks++);
             DefineReward("whUpg", "capup", () => SupplyName("whUpg"),
-                () => "창고 확장 최대 횟수 " + FormatMax(MaxWarehouseCapacityLevel()) + "회 → " + FormatMax(MaxWarehouseCapacityLevel() + SupplyValue("whUpg")) + "회",
-                () => SupplyValue("whUpg") > 0f && HasWarehouse() && WarehouseCapacityLevel >= MaxWarehouseCapacityLevel() - 1f, () => WarehouseLimitBreaks++);
+                () => "모든 창고의 적재 수량 · 연결 노선 최대 레벨 +" + FormatNumber(SupplyValue("whUpg")),
+                () => SupplyValue("whUpg") > 0f && AnyNearMax(NodeType.Warehouse), () => WarehouseLimitBreaks++);
             DefineReward("capFort", "capup", () => SupplyName("capFort"),
-                () => "요새 공격력 · 공격 속도 강화 최대 레벨 " + MaxUpgradeLevel() + " → " + (MaxUpgradeLevel() + RoundToInt(SupplyValue("capFort"))),
-                () =>
-                {
-                    if (SupplyValue("capFort") <= 0f)
-                    {
-                        return false;
-                    }
+                () => "모든 요새의 공격력 · 공격 속도 최대 레벨 +" + FormatNumber(SupplyValue("capFort")),
+                () => SupplyValue("capFort") > 0f && AnyNearMax(NodeType.Fort), () => FortLimitBreaks++);
+        }
 
-                    foreach (var node in Nodes)
+        private bool AnyNearMax(NodeType owner)
+        {
+            if (owner == NodeType.Stable)
+            {
+                foreach (var line in Lines)
+                {
+                    foreach (var cart in line.Carts)
                     {
-                        if (node.Type == NodeType.Fort && Math.Max(node.AttackLevel, node.SpeedLevel) >= MaxUpgradeLevel() - 1)
+                        if (cart.CapacityLevel >= MaxUpgradeLevel(UpgradeType.CartCapacity) - 1)
                         {
                             return true;
                         }
                     }
+                }
+            }
 
-                    return false;
-                }, () => FortLimitBreaks++);
+            foreach (var node in Nodes)
+            {
+                if (node.Type != owner)
+                {
+                    continue;
+                }
+
+                foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
+                {
+                    if (!IsPerCart(type) && UpgradeOwner(type) == owner && UpgradeLevel(node, type) >= MaxUpgradeLevel(type) - 1)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         public string RewardTitle(string key) => _rewards[key].Title();
@@ -158,13 +139,14 @@ namespace LineDefense.Core
                 return false;
             }
 
-            if (!(supply.Weight > 0f) || Wave < supply.FirstWave)
+            // 첫 침공 전에 온 보급은 1웨이브로 봄
+            if (!(supply.Weight > 0f) || Math.Max(1, Wave) < supply.FirstWave)
             {
                 return false;
             }
 
             _pickCounts.TryGetValue(k, out int pickCount);
-            if (!reward.Capped && supply.MaxPicks > 0 && pickCount >= supply.MaxPicks)
+            if (supply.MaxPicks > 0 && pickCount >= supply.MaxPicks)
             {
                 return false;
             }
@@ -220,35 +202,30 @@ namespace LineDefense.Core
             return set;
         }
 
-        /// <summary>정비 단계 안내 문구입니다. 이번 정비 후 열릴 침투로와 개척지를 알려 줍니다.</summary>
-        public string UpcomingNote()
+        /// <summary>보급 창의 안내 문구입니다.</summary>
+        public string UpcomingNote() => "중앙이 허가한 권한 중 하나를 고르세요.";
+
+        /// <summary>보급과 함께 온 황실 전령의 인용구입니다. 보급이 올 때마다 다음 문구를 씁니다.</summary>
+        public string RewardQuote() => LineTexts.MsgQuotes[Math.Max(0, SupplyCount - 1) % LineTexts.MsgQuotes.Length];
+
+        // 보급 시간이 되면 선택지를 만들고 고를 때까지 멈춤. 고를 것이 하나도 없으면 이번 보급은 건너뜀
+        private void ArriveSupply()
         {
-            var notes = new List<string>();
-            if (Wave % RoundToInt(Balance.ROUTE_EVERY) == 0 && Routes.Count < RoundToInt(Balance.ROUTE_MAX))
+            SupplyCountdown = MathF.Max(MinSupplyInterval, Balance.SUPPLY_EVERY);
+            var choices = RewardSet();
+            if (choices.Count == 0)
             {
-                notes.Add("새 침투로가 열립니다");
+                return;
             }
 
-            if (Wave % ExpandEvery == 0 && HalfWidth < MaxHalfWidth)
-            {
-                notes.Add("개척지가 넓어집니다");
-            }
-
-            return notes.Count > 0
-                ? "중앙이 허가한 권한 중 하나를 고르세요. 이번 정비 후 " + string.Join(", ", notes) + "."
-                : "중앙이 허가한 권한 중 하나를 고르세요.";
-        }
-
-        /// <summary>정비 단계의 황실 전령 인용구입니다.</summary>
-        public string RewardQuote() => LineTexts.MsgQuotes[(Wave - 1) % LineTexts.MsgQuotes.Length];
-
-        private void BeforeReward()
-        {
-            RewardChoices = RewardSet();
+            SupplyCount++;
+            RewardChoices = choices;
+            PhaseAfterReward = Phase;
+            Phase = Phase.Reward;
             Emit(new GameEvent { Type = GameEventType.RewardReady });
         }
 
-        /// <summary>선택지를 적용하고 개척지 확장과 침투로 추가를 처리한 뒤 다음 대기 단계로 넘어갑니다.</summary>
+        /// <summary>선택지를 적용하고 보급이 오기 전 단계로 돌아갑니다.</summary>
         public void PickReward(string key)
         {
             if (Phase != Phase.Reward || key == null || !_rewards.TryGetValue(key, out var reward))
@@ -259,6 +236,13 @@ namespace LineDefense.Core
             reward.Apply();
             _pickCounts.TryGetValue(key, out int pickCount);
             _pickCounts[key] = pickCount + 1;
+            RewardChoices.Clear();
+            Phase = PhaseAfterReward;
+        }
+
+        // 웨이브를 막으면 개척지 확장과 침투로 추가를 처리하고 다음 침공을 기다림
+        private void CompleteWave()
+        {
             var msgs = new List<string>();
             if (Wave % ExpandEvery == 0 && HalfWidth < MaxHalfWidth)
             {
@@ -280,7 +264,6 @@ namespace LineDefense.Core
                 Toast(string.Join(" · ", msgs));
             }
 
-            RewardChoices.Clear();
             Phase = Phase.Countdown;
             Countdown = Balance.BETWEEN;
         }

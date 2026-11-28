@@ -85,9 +85,7 @@ namespace LineDefense.Core
             return false;
         }
 
-        private int WarehouseLineLimit() => Math.Max(0, RoundToInt(Balance.WH_MAX_LINES));
-
-        /// <summary>농장과 대장간은 한 노선에만, 요새는 여러 노선에, 창고는 WH_MAX_LINES까지 이을 수 있습니다.</summary>
+        /// <summary>농장과 대장간은 한 노선에만, 요새는 여러 노선에, 창고는 그 창고의 연결 노선 수까지 이을 수 있습니다.</summary>
         public bool CanJoin(Line line, Node target)
         {
             if (target.Type == NodeType.Stable || line.Nodes.Contains(target.Id))
@@ -101,7 +99,7 @@ namespace LineDefense.Core
                 return true;
             }
 
-            return target.Type == NodeType.Warehouse ? (WarehouseLineLimit() == 0 || others < WarehouseLineLimit()) : others == 0;
+            return target.Type == NodeType.Warehouse ? others < WarehouseLineLimit(target) : others == 0;
         }
 
         /// <summary>노선 끝을 끌어 target에 놓은 결과를 적용합니다. 안내할 문구가 있으면 반환합니다.</summary>
@@ -189,7 +187,7 @@ namespace LineDefense.Core
         }
 
         private string JoinRefusal(Node target) => target.Type == NodeType.Warehouse
-            ? "창고에는 노선을 " + WarehouseLineLimit() + "개까지만 이을 수 있습니다"
+            ? "창고에는 노선을 " + WarehouseLineLimit(target) + "개까지만 이을 수 있습니다 · 창고에서 연결 노선 수를 올리세요"
             : "다른 노선의 농장·대장간입니다 · 노선끼리 짐을 넘기려면 창고가 필요합니다";
 
         /// <summary>노선의 구간 수입니다. 구간 i는 Nodes[i]와 다음 정거장 사이이고, 순환이면 마지막 구간이 끝에서 처음으로 갑니다.</summary>
@@ -292,44 +290,7 @@ namespace LineDefense.Core
             return true;
         }
 
-        public void SetLineFoodSlots(Line line, int food)
-        {
-            line.CartFoodSlots = Math.Max(0, Math.Min(CartCapacity(), food));
-        }
-
-        public void SetWarehouseFoodSlots(Node warehouse, int food)
-        {
-            int capacity = WarehouseCapacity();
-            warehouse.SlotFood = Math.Max(0, Math.Min(capacity, food));
-            warehouse.SlotWeapon = capacity - warehouse.SlotFood;
-        }
-
         /// <summary>골드로 요새를 강화합니다. attack이 true면 공격력, false면 공격 속도입니다.</summary>
-        public bool UpgradeFort(Node fort, bool attack)
-        {
-            if (fort == null || fort.Type != NodeType.Fort)
-            {
-                return false;
-            }
-
-            int currentLevel = attack ? fort.AttackLevel : fort.SpeedLevel, cost = UpgradeCost(currentLevel);
-            if (currentLevel >= MaxUpgradeLevel() || Gold < cost)
-            {
-                return false;
-            }
-
-            Gold -= cost;
-            if (attack)
-            {
-                fort.AttackLevel++;
-            }
-            else
-            {
-                fort.SpeedLevel++;
-            }
-
-            fort.Pulse = .5f;
-            return true;
-        }
+        public bool UpgradeFort(Node fort, bool attack) => Upgrade(fort, attack ? UpgradeType.FortAttack : UpgradeType.FortSpeed);
     }
 }

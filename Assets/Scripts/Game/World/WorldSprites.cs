@@ -121,7 +121,6 @@ namespace LineDefense.View
 
         private void SyncCarts(Game game)
         {
-            int capacity = game.CartCapacity();
             foreach (var line in game.Lines)
             {
                 if (line.Points.Count < 2)
@@ -139,7 +138,7 @@ namespace LineDefense.View
                         _carts[cart] = view;
                     }
                     view.Stamp = _frame;
-                    view.Sync(cart, color, capacity);
+                    view.Sync(cart, color, game.CartCapacity(cart));
                 }
             }
             _goneCarts.Clear();

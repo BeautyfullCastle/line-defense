@@ -45,4 +45,22 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: e0c808f54fcea4848a5eb86a71970dc0, type: 3}
   - Key: whcap
     Sprite: {fileID: 21300000, guid: 98a550fb7a50e6940a7be62956fe52a2, type: 3}
+  - Key: protoHorseshoe
+    Sprite: {fileID: 21300000, guid: d9145babf6ca5ed49ae5af94899d5f7d, type: 3}
+  - Key: protoBarn
+    Sprite: {fileID: 21300000, guid: 2542d961c6eb24c42a7915fe78c29d3c, type: 3}
+  - Key: protoTower
+    Sprite: {fileID: 21300000, guid: 74da3f4d15eea59478257213c4a1f604, type: 3}
+  - Key: protoKeep
+    Sprite: {fileID: 21300000, guid: 284da565f7ebc744e88b7d6685791af4, type: 3}
+  - Key: protoTarget
+    Sprite: {fileID: 21300000, guid: 2e4efc050f709d64ebfe0417400a6a4a, type: 3}
+  - Key: protoCannon
+    Sprite: {fileID: 21300000, guid: fc04a76e124625d47972bb26d574d5d5, type: 3}
+  - Key: protoMagic
+    Sprite: {fileID: 21300000, guid: 4fbd5f4c249c0164aa6d488011782057, type: 3}
+  - Key: protoBallista
+    Sprite: {fileID: 21300000, guid: b63ab89e8b0da8b44903d02b764e62af, type: 3}
+  - Key: protoSupplyBox
+    Sprite: {fileID: 21300000, guid: 137aa793e8f2d2c4fa486c2361b8b3fa, type: 3}
   _fallback: {fileID: 21300000, guid: 7e95e902e8cafaa44bd67f9047cde7f6, type: 3}

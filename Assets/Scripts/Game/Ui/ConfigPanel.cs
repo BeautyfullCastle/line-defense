@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using LineDefense.Core;
 using UnityEngine;
@@ -12,23 +11,13 @@ namespace LineDefense.View.Ui
     {
         private const string InkHex = "#23261F";
         private const string DangerHex = "#D23E2C";
-        private const string MutedHex = "#6F7568";
         private const float Padding = 14f;
-        private const float Cell = 18f;
 
-        [SerializeField] private IconSet _icons;
         [SerializeField] private RectTransform _fort, _store;
         [SerializeField] private Text _fortTitle, _fortInfo, _fortGold;
         [SerializeField] private ConfigUpgradeRow _attackRow, _speedRow;
-        [SerializeField] private RectTransform _head, _stepRow, _cellBox;
-        [SerializeField] private Image _headColor;
-        [SerializeField] private Text _headTitle, _stepLabel, _stepValue;
-        [SerializeField] private UiButton _minus, _plus;
-        [SerializeField] private ConfigCell _cellPrefab;
-        [SerializeField] private Text _info0, _info1, _info2;
         [SerializeField] private Button _close;
 
-        private readonly List<ConfigCell> _cells = new List<ConfigCell>();
         private Game _game;
         private ViewState _view;
         private bool _open;
@@ -46,8 +35,6 @@ namespace LineDefense.View.Ui
             _close.onClick.AddListener(Close);
             _attackRow.Button.Button.onClick.AddListener(() => Upgrade(true));
             _speedRow.Button.Button.onClick.AddListener(() => Upgrade(false));
-            _minus.Button.onClick.AddListener(() => Step(-1));
-            _plus.Button.onClick.AddListener(() => Step(1));
         }
 
         /// <summary>노드의 설정창을 엽니다.</summary>
@@ -156,21 +143,14 @@ namespace LineDefense.View.Ui
             _open = true;
 
             bool fort = node.Type == NodeType.Fort;
-            bool stable = node.Type == NodeType.Stable;
-            Line line = stable ? _game.LineById(node.LineId) : null;
-            bool store = !fort && !(stable && line == null);
             Show(_fort.gameObject, fort);
-            Show(_store.gameObject, store);
+            Show(_store.gameObject, false);
 
-            // 마굿간인데 노선이 없으면 빈 카드만 남음
+            // 마굿간과 창고는 설정할 것이 없어 빈 카드만 남음
             float cardHeight = Padding * 2f - 2f;
             if (fort)
             {
                 cardHeight = LayoutFort(node, inner);
-            }
-            else if (store)
-            {
-                cardHeight = LayoutStore(node, stable, line, inner);
             }
 
             var size = new Vector2(cardWidth, cardHeight);
@@ -194,13 +174,13 @@ namespace LineDefense.View.Ui
             {
                 bool attack = upgradeIndex == 0;
                 int level = attack ? node.AttackLevel : node.SpeedLevel;
-                int max = _game.MaxUpgradeLevel();
+                int max = _game.MaxUpgradeLevel(attack ? UpgradeType.FortAttack : UpgradeType.FortSpeed);
                 bool atMax = level >= max;
-                int price = _game.UpgradeCost(level);
+                int price = _game.UpgradeCost(attack ? UpgradeType.FortAttack : UpgradeType.FortSpeed, level);
                 string description;
                 if (atMax)
                 {
-                    description = attack ? $"공격력 {RoundTo2(balance.FORT_ATK * (1f + balance.ATK_UP_STEP * level))} (최대)" : $"공격 간격 {RoundTo2(balance.FORT_CD / (1f + balance.SPD_UP_STEP * level))}초 (최대)";
+                    description = attack ? $"공격력 {RoundTo2(balance.FORT_ATK * (1f + balance.FORT_ATK_UP_STEP * level))} (최대)" : $"공격 간격 {RoundTo2(balance.FORT_CD / (1f + balance.FORT_SPD_UP_STEP * level))}초 (최대)";
                 }
                 else if (attack)
                 {
@@ -215,7 +195,7 @@ namespace LineDefense.View.Ui
                 SetPosition(row.RectTransform, Padding, y);
                 y += rowHeight;
             }
-            bool hint = _game.Gold < _game.UpgradeCost(0);
+            bool hint = _game.Gold < _game.UpgradeCost(UpgradeType.FortAttack, 0);
             Show(_fortGold.gameObject, hint);
             if (hint)
             {
@@ -225,81 +205,10 @@ namespace LineDefense.View.Ui
             return y + Padding;
         }
 
-        private static float AttackAt(Balance balance, int level) => balance.FORT_ATK * (1f + balance.ATK_UP_STEP * level);
-        private static float FoodIntervalAt(Balance balance, int level) => balance.FORT_FOOD_EVERY / (1f + balance.ATK_FOOD_STEP * level);
-        private static float IntervalAt(Balance balance, int level) => balance.FORT_CD / (1f + balance.SPD_UP_STEP * level);
-        private static float ShotsPerWeaponAt(Balance balance, int level) => balance.SHOTS_PER_WEAPON / (1f + balance.SPD_AMMO_STEP * level);
-
-        private float LayoutStore(Node node, bool stable, Line line, float inner)
-        {
-            int capacity = stable ? _game.CartCapacity() : _game.WarehouseCapacity();
-            int food = stable ? line.CartFoodSlots : node.SlotFood;
-            int weapon = capacity - food;
-            float y = Padding - 2f;
-
-            SetBox(_head, Padding, y, inner - 24f, 22f);
-            y += 22f + 4f;
-            Show(_headColor.gameObject, stable);
-            if (stable)
-            {
-                var color = Palette.LineColor(line.ColorIndex);
-                if (_headColor.color != color)
-                {
-                    _headColor.color = color;
-                }
-            }
-            SetText(_headTitle, stable ? "마굿간 · 마차 칸 설정" : "창고 · 보관 칸 설정");
-            SetX(_headTitle.rectTransform, stable ? 20f : 0f, 240f);
-
-            SetBox(_stepRow, Padding, y, inner, 30f);
-            y += 30f + 8f;
-            SetText(_stepLabel, $"식량 칸 <color={MutedHex}>/ 무기 칸 {weapon}</color>");
-            SetX(_stepLabel.rectTransform, 0f, inner - 118f);
-            SetX(_minus.RectTransform, inner - 108f, 30f);
-            SetText(_stepValue, food.ToString());
-            SetX(_stepValue.rectTransform, inner - 74f, 36f);
-            SetX(_plus.RectTransform, inner - 32f, 30f);
-            _minus.SetInteractable(food > 0);
-            _plus.SetInteractable(food < capacity);
-
-            int heldFood = stable ? 0 : node.Food, heldWeapons = stable ? 0 : node.Weapon;
-            y = LayoutCells(food, weapon, heldFood, heldWeapons, inner, y);
-
-            if (stable)
-            {
-                int pend = 0;
-                foreach (var cart in line.Carts)
-                {
-                    if (cart.SlotFood != line.CartFoodSlots)
-                    {
-                        pend++;
-                    }
-                }
-
-                y = PlaceText(_info0, "마차가 이 마굿간을 지날 때 적용됩니다. 칸을 넘는 자원은 마굿간에 남고, 그 자원 칸이 비면 다시 싣습니다." + (pend > 0 ? $" 적용 대기 중인 마차 {pend}대." : string.Empty), y, inner, 8f);
-                bool stored = node.Food + node.Weapon > 0;
-                Show(_info1.gameObject, stored);
-                if (stored)
-                {
-                    y = PlaceText(_info1, $"마굿간 보관: 식량 {node.Food} · 무기 {node.Weapon}", y, inner, 8f);
-                }
-
-                Show(_info2.gameObject, false);
-            }
-            else
-            {
-                y = PlaceText(_info0, $"보관 식량 <color={InkHex}><b>{node.Food}</b></color> · 무기 <color={InkHex}><b>{node.Weapon}</b></color>  |  목표 식량 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Food)}</b></color> · 무기 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Weapon)}</b></color>", y, inner, 8f);
-                Show(_info1.gameObject, true);
-                y = PlaceText(_info1, "바로 적용됩니다. 칸을 넘는 자원은 마차가 먼저 실어 갑니다. 목표 = 이 창고에서 출발하는 구간 요새들의 빈 칸 + 비축분. 목표보다 여유 있는 창고는 모자란 창고로 짐을 보냅니다.", y, inner, 8f);
-                int overflowCount = Mathf.Max(0, node.Food - node.SlotFood) + Mathf.Max(0, node.Weapon - node.SlotWeapon);
-                Show(_info2.gameObject, overflowCount > 0);
-                if (overflowCount > 0)
-                {
-                    y = PlaceText(_info2, $"칸을 넘은 초과분 {overflowCount}개 · 다 실려 나갈 때까지 그 자원은 내리지 않습니다.", y, inner, 8f);
-                }
-            }
-            return y + Padding;
-        }
+        private static float AttackAt(Balance balance, int level) => balance.FORT_ATK * (1f + balance.FORT_ATK_UP_STEP * level);
+        private static float FoodIntervalAt(Balance balance, int level) => balance.FORT_FOOD_EVERY / (1f + balance.FORT_ATK_UP_SIDE * level);
+        private static float IntervalAt(Balance balance, int level) => balance.FORT_CD / (1f + balance.FORT_SPD_UP_STEP * level);
+        private static float ShotsPerWeaponAt(Balance balance, int level) => balance.SHOTS_PER_WEAPON / (1f + balance.FORT_SPD_UP_SIDE * level);
 
         private void Upgrade(bool attack)
         {
@@ -311,69 +220,6 @@ namespace LineDefense.View.Ui
 
             _game.UpgradeFort(node, attack);
             Refresh();
-        }
-
-        private void Step(int delta)
-        {
-            var node = _view?.ConfigNode;
-            if (node == null || _game == null)
-            {
-                return;
-            }
-
-            bool stable = node.Type == NodeType.Stable;
-            Line line = stable ? _game.LineById(node.LineId) : null;
-            if (stable && line == null)
-            {
-                return;
-            }
-
-            int food = stable ? line.CartFoodSlots : node.SlotFood;
-            Apply(stable, line, node, food + delta);
-        }
-
-        private void Apply(bool stable, Line line, Node node, int food)
-        {
-            int capacity = stable ? _game.CartCapacity() : _game.WarehouseCapacity();
-            food = Mathf.Clamp(food, 0, capacity);
-            if (stable)
-            {
-                _game.SetLineFoodSlots(line, food);
-            }
-            else
-            {
-                _game.SetWarehouseFoodSlots(node, food);
-            }
-
-            Refresh();
-        }
-
-        private float LayoutCells(int foodSlotCount, int weaponSlotCount, int heldFood, int heldWeapons, float inner, float y)
-        {
-            int totalSlots = foodSlotCount + weaponSlotCount, cols = Mathf.Max(1, Mathf.CeilToInt(totalSlots / 2f));
-            float boxWidth = cols * Cell + 8f, boxHeight = 2f * Cell + 8f;
-            SetBox(_cellBox, (inner - boxWidth) * 0.5f + Padding, y, boxWidth, boxHeight);
-            while (_cells.Count < totalSlots)
-            {
-                _cells.Add(Instantiate(_cellPrefab, _cellBox, false));
-            }
-
-            int usedFoodSlots = 0, usedWeaponSlots = 0;
-            for (int i = 0; i < totalSlots; i++)
-            {
-                bool food = i < foodSlotCount;
-                bool full = food ? usedFoodSlots++ < heldFood : usedWeaponSlots++ < heldWeapons;
-                var position = new Vector2(4f + Cell / 2f + (i % cols) * Cell, -(4f + Cell / 2f + (i / cols) * Cell));
-                string key = (food ? "circle" : "tri") + (full ? string.Empty : "Ring");
-                var color = food ? Palette.Food : Palette.Weapon;
-                _cells[i].Show(position, full ? 14.9f : 12.5f, _icons.Get(key), full ? color : Palette.WithAlpha(color, 0.7f));
-            }
-            for (int i = totalSlots; i < _cells.Count; i++)
-            {
-                _cells[i].Hide();
-            }
-
-            return y + boxHeight + 8f;
         }
 
         // 글자를 넣고 폭에 맞는 높이로 놓은 뒤 다음 y를 돌려줌. 높이를 재려면 폭을 먼저 맞춰야 함
@@ -404,22 +250,6 @@ namespace LineDefense.View.Ui
         {
             SetPosition(rectTransform, x, y);
             var size = new Vector2(width, height);
-            if (rectTransform.sizeDelta != size)
-            {
-                rectTransform.sizeDelta = size;
-            }
-        }
-
-        // 세로 가운데 기준 요소의 가로 위치와 폭만 바꿈
-        private static void SetX(RectTransform rectTransform, float x, float width)
-        {
-            var position = new Vector2(x, 0f);
-            if (rectTransform.anchoredPosition != position)
-            {
-                rectTransform.anchoredPosition = position;
-            }
-
-            var size = new Vector2(width, rectTransform.sizeDelta.y);
             if (rectTransform.sizeDelta != size)
             {
                 rectTransform.sizeDelta = size;

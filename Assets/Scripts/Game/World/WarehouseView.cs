@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LineDefense.View
 {
-    /// <summary>창고 그림입니다. 오른쪽 격자에 칸별 보유·목표·빈 칸을, 그 아래에 칸을 넘친 자원을 보입니다.</summary>
+    /// <summary>창고 그림입니다. 오른쪽 격자에 보관한 자원, 목표까지 모자란 자원(점선), 빈 자리를 보입니다. 칸에 자원 종류는 없습니다.</summary>
     public sealed class WarehouseView : NodeView
     {
         [SerializeField] private SpriteRenderer _pulse, _fill, _frame, _configRing;
@@ -17,36 +17,27 @@ namespace LineDefense.View
             _frame.color = Palette.Ink;
 
             _pips.Begin();
-            int usedFoodSlots = 0, usedWeaponSlots = 0, total = node.SlotFood + node.SlotWeapon;
-            int foodTarget = game.WarehouseTarget(node, Res.Food), weaponTarget = game.WarehouseTarget(node, Res.Weapon);
+            int total = game.WarehouseCapacity(node);
+            int foodWanted = Mathf.Max(0, game.WarehouseTarget(node, Res.Food) - node.Food);
+            int weaponWanted = Mathf.Max(0, game.WarehouseTarget(node, Res.Weapon) - node.Weapon);
             for (int i = 0; i < total; i++)
             {
-                var resource = i < node.SlotFood ? Res.Food : Res.Weapon;
-                float slotX = 23f + (i % 3) * 8f, slotY = -9f + (i / 3) * 8f;
-                int resourceSlotIndex = resource == Res.Food ? usedFoodSlots++ : usedWeaponSlots++;
-                int have = node.Get(resource), targetCount = resource == Res.Food ? foodTarget : weaponTarget;
-                if (resourceSlotIndex < have)
+                // 한 열에 두 칸씩, 위에서 아래 순서로 채움
+                float slotX = 23f + (i / 2) * 8f, slotY = -4f + (i % 2) * 8f;
+                // 보관한 것 먼저, 그다음 모자란 것, 나머지는 빈 자리
+                int empty = i - node.Food - node.Weapon;
+                if (i < node.Food + node.Weapon)
                 {
-                    _pips.Slot(resource, slotX, slotY, true, 3.1f);
+                    _pips.Slot(i < node.Food ? Res.Food : Res.Weapon, slotX, slotY, true, 3.1f);
                 }
-                else if (resourceSlotIndex < targetCount)
+                else if (empty < foodWanted + weaponWanted)
                 {
-                    _pips.Request(resource, slotX, slotY, 3.1f);
+                    _pips.Request(empty < foodWanted ? Res.Food : Res.Weapon, slotX, slotY, 3.1f);
                 }
                 else
                 {
-                    _pips.Slot(resource, slotX, slotY, false, 3.1f);
+                    _pips.Dot(Res.Food, slotX, slotY, 1.3f, Palette.WithAlpha(Palette.Muted, 0.45f));
                 }
-            }
-            // 칸을 줄여 칸보다 많이 든 초과분은 붉은 테두리로 격자 아래에 표시
-            int overflowFood = Mathf.Max(0, node.Food - node.SlotFood), overflowWeapons = Mathf.Max(0, node.Weapon - node.SlotWeapon);
-            int rowsUsed = Mathf.CeilToInt(total / 3f);
-            for (int i = 0; i < overflowFood + overflowWeapons; i++)
-            {
-                var resource = i < overflowFood ? Res.Food : Res.Weapon;
-                float overflowX = 23f + (i % 3) * 8f, overflowY = -9f + (rowsUsed + i / 3) * 8f + 3f;
-                _pips.Slot(resource, overflowX, overflowY, true, 3.1f);
-                _pips.Over(resource, overflowX, overflowY);
             }
             _pips.End();
             ShowConfigRing(_configRing, view);

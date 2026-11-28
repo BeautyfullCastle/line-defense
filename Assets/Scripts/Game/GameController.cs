@@ -134,9 +134,7 @@ namespace LineDefense.View
             HandlePointer();
 
             _world.Render(_game, _view, _cameraFit, _effects, _labels);
-            _ui.Hud.Refresh(_game, _paused, _speed, _ui.Fly.Pending(FlyTarget.Gold));
-            _ui.Hud.SetCheatOn(_ui.Cheat.Visible);
-            _ui.Footer.Refresh(_game, _view);
+            _ui.Proto.Refresh(_game, _view, _cameraFit, _paused, _speed);
             _ui.Cheat.Refresh(_game, _speed, _auto, _framesPerSecond);
         }
 
@@ -235,7 +233,6 @@ namespace LineDefense.View
                         break;
                     case GameEventType.WallHit:
                         _effects.Add(gameEvent);
-                        _ui.Hud.WallHit();
                         _wallHitAcc += gameEvent.Amount;
                         break;
                     case GameEventType.Bark:
@@ -291,10 +288,16 @@ namespace LineDefense.View
 
         private void WireUi()
         {
-            _ui.Hud.OnHelp = () => _ui.Help.Show(_game.Balance, _ui.CanvasWidth, _ui.CanvasHeight);
-            _ui.Hud.OnPause = () => _paused = !_paused;
-            _ui.Hud.OnSpeed = () => _speed = _speed == 1 ? 2 : _speed == 2 ? 3 : 1;
-            _ui.Hud.OnCheat = _ui.Cheat.Toggle;
+            _ui.Proto.OnHelp = () => _ui.Help.Show(_game.Balance, _ui.CanvasWidth, _ui.CanvasHeight);
+            _ui.Proto.OnPause = () => _paused = !_paused;
+            _ui.Proto.OnSpeed = () => _speed = _speed == 1 ? 2 : _speed == 2 ? 3 : 1;
+            _ui.Proto.OnSettings = _ui.Cheat.Toggle;
+            _ui.Proto.OnBuild = SetMode;
+            _ui.Proto.OnSelect = node =>
+            {
+                _view.HasMode = false;
+                OpenConfig(node);
+            };
             _ui.Help.OnClose = _ui.Help.Hide;
             _ui.Over.OnRestart = StartNewGame;
             _ui.Reward.OnPick = key =>
@@ -312,7 +315,6 @@ namespace LineDefense.View
                 }
                 ProcessEvents();
             };
-            _ui.Footer.OnBuild = SetMode;
             WireCheats();
         }
 
@@ -376,12 +378,6 @@ namespace LineDefense.View
         {
             switch (key)
             {
-                case "cartSpd":
-                    return "속도 ↑";
-                case "cartCap":
-                    return "적재 ↑";
-                case "whCap":
-                    return "보관 ↑";
                 case "capStable":
                     return "개조 한도 ↑";
                 case "whUpg":

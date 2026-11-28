@@ -35,6 +35,12 @@ namespace LineDefense.View.Ui
         /// <summary>표시 중인 대사가 있는지 여부입니다.</summary>
         public bool Active => _current != null;
 
+        /// <summary>표시 중인 대사의 화자 키입니다. 없으면 null입니다.</summary>
+        public string SpeakerKey => _current?.Speaker;
+
+        /// <summary>지금까지 찍힌 대사 글자입니다.</summary>
+        public string VisibleText => _current == null ? string.Empty : _current.Text.Substring(0, Mathf.Min(_shownChars, _current.Text.Length));
+
         private void Awake()
         {
             _cardButton.onClick.AddListener(Advance);
