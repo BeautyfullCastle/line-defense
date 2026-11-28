@@ -34,6 +34,14 @@ namespace LineDefense.Core
         public Phase Phase;
         public float Countdown;
         public int QueueCount => _spawnQueue.Count;
+        /// <summary>다음 보급까지 남은 시간(초)입니다. 침공 중에도 줄어듭니다.</summary>
+        public float SupplyCountdown;
+        /// <summary>지금까지 온 보급 횟수입니다.</summary>
+        public int SupplyCount;
+        /// <summary>보급을 고른 뒤 돌아갈 단계입니다. 보급을 고르는 동안에만 의미가 있습니다.</summary>
+        public Phase PhaseAfterReward { get; private set; }
+        // 시트 값이 너무 작아도 보급 창이 연달아 뜨지 않게 하는 최소 간격(초)
+        private const float MinSupplyInterval = 5f;
         public int StableTokens, FortTokens, WarehouseTokens, CartTokens;
         public int WarehouseLimitBreaks, StableLimitBreaks, FortLimitBreaks;
         public float Gold;
@@ -215,6 +223,9 @@ namespace LineDefense.Core
             Wave = 0;
             Phase = Phase.Countdown;
             Countdown = Balance.FIRST_WAVE;
+            SupplyCountdown = MathF.Max(MinSupplyInterval, Balance.SUPPLY_FIRST);
+            SupplyCount = 0;
+            PhaseAfterReward = Phase.Countdown;
             _spawnQueue.Clear();
             _spawnTimer = 0f;
             ProducerTimer = Balance.PRODUCER_EVERY;

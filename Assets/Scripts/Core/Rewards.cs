@@ -139,7 +139,8 @@ namespace LineDefense.Core
                 return false;
             }
 
-            if (!(supply.Weight > 0f) || Wave < supply.FirstWave)
+            // 첫 침공 전에 온 보급은 1웨이브로 봄
+            if (!(supply.Weight > 0f) || Math.Max(1, Wave) < supply.FirstWave)
             {
                 return false;
             }
@@ -201,35 +202,30 @@ namespace LineDefense.Core
             return set;
         }
 
-        /// <summary>정비 단계 안내 문구입니다. 이번 정비 후 열릴 침투로와 개척지를 알려 줍니다.</summary>
-        public string UpcomingNote()
+        /// <summary>보급 창의 안내 문구입니다.</summary>
+        public string UpcomingNote() => "중앙이 허가한 권한 중 하나를 고르세요.";
+
+        /// <summary>보급과 함께 온 황실 전령의 인용구입니다. 보급이 올 때마다 다음 문구를 씁니다.</summary>
+        public string RewardQuote() => LineTexts.MsgQuotes[Math.Max(0, SupplyCount - 1) % LineTexts.MsgQuotes.Length];
+
+        // 보급 시간이 되면 선택지를 만들고 고를 때까지 멈춤. 고를 것이 하나도 없으면 이번 보급은 건너뜀
+        private void ArriveSupply()
         {
-            var notes = new List<string>();
-            if (Wave % RoundToInt(Balance.ROUTE_EVERY) == 0 && Routes.Count < RoundToInt(Balance.ROUTE_MAX))
+            SupplyCountdown = MathF.Max(MinSupplyInterval, Balance.SUPPLY_EVERY);
+            var choices = RewardSet();
+            if (choices.Count == 0)
             {
-                notes.Add("새 침투로가 열립니다");
+                return;
             }
 
-            if (Wave % ExpandEvery == 0 && HalfWidth < MaxHalfWidth)
-            {
-                notes.Add("개척지가 넓어집니다");
-            }
-
-            return notes.Count > 0
-                ? "중앙이 허가한 권한 중 하나를 고르세요. 이번 정비 후 " + string.Join(", ", notes) + "."
-                : "중앙이 허가한 권한 중 하나를 고르세요.";
-        }
-
-        /// <summary>정비 단계의 황실 전령 인용구입니다.</summary>
-        public string RewardQuote() => LineTexts.MsgQuotes[(Wave - 1) % LineTexts.MsgQuotes.Length];
-
-        private void BeforeReward()
-        {
-            RewardChoices = RewardSet();
+            SupplyCount++;
+            RewardChoices = choices;
+            PhaseAfterReward = Phase;
+            Phase = Phase.Reward;
             Emit(new GameEvent { Type = GameEventType.RewardReady });
         }
 
-        /// <summary>선택지를 적용하고 개척지 확장과 침투로 추가를 처리한 뒤 다음 대기 단계로 넘어갑니다.</summary>
+        /// <summary>선택지를 적용하고 보급이 오기 전 단계로 돌아갑니다.</summary>
         public void PickReward(string key)
         {
             if (Phase != Phase.Reward || key == null || !_rewards.TryGetValue(key, out var reward))
@@ -240,6 +236,13 @@ namespace LineDefense.Core
             reward.Apply();
             _pickCounts.TryGetValue(key, out int pickCount);
             _pickCounts[key] = pickCount + 1;
+            RewardChoices.Clear();
+            Phase = PhaseAfterReward;
+        }
+
+        // 웨이브를 막으면 개척지 확장과 침투로 추가를 처리하고 다음 침공을 기다림
+        private void CompleteWave()
+        {
             var msgs = new List<string>();
             if (Wave % ExpandEvery == 0 && HalfWidth < MaxHalfWidth)
             {
@@ -261,7 +264,6 @@ namespace LineDefense.Core
                 Toast(string.Join(" · ", msgs));
             }
 
-            RewardChoices.Clear();
             Phase = Phase.Countdown;
             Countdown = Balance.BETWEEN;
         }

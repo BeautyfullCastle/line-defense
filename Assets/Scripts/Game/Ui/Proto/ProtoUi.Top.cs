@@ -126,16 +126,9 @@ namespace LineDefense.View.Ui.Proto
             }
 
             SetText(_periodText, Clock(_game.ElapsedTime));
-            // 이 게임의 보급은 침공을 막아내면 도착하므로, 침공 전에는 침공까지 남은 시간을 보여줌
-            if (_game.Phase == Phase.Countdown)
-            {
-                int seconds = Mathf.CeilToInt(_game.Countdown);
-                SetText(_supplyText, $"{seconds / 60:00}:{seconds % 60:00}");
-            }
-            else
-            {
-                SetText(_supplyText, _game.Phase == Phase.Wave ? "침공 중" : "00:00");
-            }
+            // 보급은 시간제라 침공 중에도 남은 시간이 계속 줄어듦. 고르는 동안은 도착한 것이라 0을 보임
+            int seconds = _game.Phase == Phase.Reward ? 0 : Mathf.CeilToInt(Mathf.Max(0f, _game.SupplyCountdown));
+            SetText(_supplyText, $"{seconds / 60:00}:{seconds % 60:00}");
 
             _toggleTrack.color = _infoOn ? ProtoKit.Amber : ProtoKit.Soft;
             SetText(_toggleText, _infoOn ? "ON      " : "      OFF");

@@ -59,6 +59,8 @@ namespace LineDefense.Core
         public float FORT_SPD_UP_STEP = .4f, FORT_SPD_UP_SIDE = 0f, FORT_SPD_UP_MAX = 5f, FORT_SPD_UP_COST = 20f, FORT_SPD_UP_COSTUP = 20f;
         // 웨이브 진행
         public float FIRST_WAVE = 32f, BETWEEN = 24f, ROUTE_EVERY = 3f, ROUTE_MAX = 7f, EXPAND_EVERY = 4f;
+        // 보급: 첫 보급까지와 그 뒤 보급 주기(초). 침공과 상관없이 흐름
+        public float SUPPLY_FIRST = 60f, SUPPLY_EVERY = 65f;
 
         /// <summary>시트 "보급 선택지"에서 읽은 행입니다(ID → 행). null이면 Supply의 기본 표를 씁니다.</summary>
         public IReadOnlyDictionary<string, SupplyRow> SupplyRows;

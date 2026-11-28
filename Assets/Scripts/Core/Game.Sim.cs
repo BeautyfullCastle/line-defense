@@ -8,7 +8,7 @@ namespace LineDefense.Core
     {
         // ---------- 시뮬레이션 ----------
 
-        /// <summary>dt초만큼 진행합니다. 정비 단계와 종료 상태에서는 아무것도 하지 않습니다.</summary>
+        /// <summary>dt초만큼 진행합니다. 보급을 고르는 동안과 종료 상태에서는 아무것도 하지 않습니다.</summary>
         public void Step(float dt)
         {
             if (Phase == Phase.Reward || Phase == Phase.Over)
@@ -238,6 +238,18 @@ namespace LineDefense.Core
 
         private void StepPhase(float dt)
         {
+            StepWave(dt);
+
+            // 보급은 침공과 상관없이 정해진 시간마다 옴
+            SupplyCountdown -= dt;
+            if (SupplyCountdown <= 0f)
+            {
+                ArriveSupply();
+            }
+        }
+
+        private void StepWave(float dt)
+        {
             if (Phase == Phase.Countdown)
             {
                 Countdown -= dt;
@@ -256,8 +268,7 @@ namespace LineDefense.Core
 
                 if (_spawnQueue.Count == 0 && Monsters.Count == 0)
                 {
-                    Phase = Phase.Reward;
-                    BeforeReward();
+                    CompleteWave();
                 }
             }
         }

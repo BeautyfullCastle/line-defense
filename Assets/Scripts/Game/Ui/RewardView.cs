@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace LineDefense.View.Ui
 {
-    /// <summary>웨이브 방어 후 보급 선택지 세 개를 보여주는 중앙 오버레이입니다. 프리팹 Prefabs/UI/Reward에 붙습니다.</summary>
+    /// <summary>보급이 오면 선택지 세 개를 보여주는 중앙 오버레이입니다. 프리팹 Prefabs/UI/Reward에 붙습니다.</summary>
     public sealed class RewardView : MonoBehaviour
     {
         private const float Padding = 22f;
@@ -36,7 +36,7 @@ namespace LineDefense.View.Ui
             float inner = cardWidth - Padding * 2f;
             float y = Padding - 4f;
 
-            y += UiFit.FitText(_title, $"황실 전령 도착 · 웨이브 {game.Wave} 방어", inner, Padding, y) + 10f;
+            y += UiFit.FitText(_title, $"황실 전령 도착 · 보급 {game.SupplyCount}회차", inner, Padding, y) + 10f;
             float quoteHeight = UiFit.FitText(_quote, $"“{game.RewardQuote()}”", inner - 13f, Padding + 13f, y);
             UiFit.Place(_quoteBar, Padding, y, 3f, quoteHeight);
             y += quoteHeight + 12f;
