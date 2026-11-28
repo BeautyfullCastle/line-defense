@@ -78,7 +78,6 @@ namespace CoreTests
             }
 
             Assert.Equal(18, game.WarehouseCapacity(warehouse));
-            Assert.Equal(18, warehouse.SlotFood + warehouse.SlotWeapon);
             Assert.Equal(5, game.WarehouseLineLimit(warehouse));
             Assert.Equal(350f, 10000f - game.Gold);
         }

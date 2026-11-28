@@ -50,8 +50,8 @@ namespace LineDefense.View.Ui.Proto
 
             var hash = new HashCode();
             hash.Add(node.Id);
-            hash.Add(node.SlotFood);
-            hash.Add(node.SlotWeapon);
+            hash.Add(node.Type == NodeType.Warehouse ? node.Food : 0);
+            hash.Add(node.Type == NodeType.Warehouse ? node.Weapon : 0);
             foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
             {
                 if (Game.UpgradeOwner(type) == node.Type)
@@ -171,10 +171,11 @@ namespace LineDefense.View.Ui.Proto
 
         private void BuildWarehouseDetail(Transform root, Node node)
         {
-            var slots = Section(root, 159f, 700f, "창고 칸 관리");
-            BuildSlotGrid(slots, 700f, node);
+            var storage = Section(root, 159f, 700f, "창고 보관 현황");
+            BuildStorage(storage, 700f, node);
             var held = _kit.Label(root, 360f, 17f, 499f, 30f, string.Empty, 13, ProtoKit.Edge, TextAnchor.MiddleRight);
-            Bind(_detailBindings, () => SetText(held, $"보관 식량 {node.Food} · 무기 {node.Weapon}"));
+            Bind(_detailBindings, () => SetText(held,
+                $"식량 {node.Food} · 무기 {node.Weapon}  |  자동 몫 식량 {_game.WarehouseQuota(node, Res.Food)} · 무기 {_game.WarehouseQuota(node, Res.Weapon)}"));
 
             var upgrades = Section(root, 885f, 574f, "창고 강화");
             BuildUpgradeGrid(upgrades, 42f, node, UpgradeType.WarehouseCapacity, ProtoKit.Amber);
@@ -226,28 +227,29 @@ namespace LineDefense.View.Ui.Proto
             }
         }
 
-        // 창고 칸. 윗줄은 식량, 아랫줄은 무기. 채운 칸을 누르면 다른 자원 칸으로 바뀌고, 가격 칸을 누르면 적재 수량이 늘어남
-        private void BuildSlotGrid(Transform tray, float trayWidth, Node warehouse)
+        // 창고 보관량 칸을 두 줄에 이어서 놓음. 칸에 자원 종류는 없고 보관한 것만 보임. 보관량 뒤의 가격 칸을 사면 적재 수량이 늘어남
+        private void BuildStorage(Transform tray, float trayWidth, Node warehouse)
         {
+            int capacity = _game.WarehouseCapacity(warehouse);
             int step = Mathf.Max(1, Mathf.RoundToInt(_game.Balance.WH_CAP_STEP));
-            int foodGain = Mathf.CeilToInt(step / 2f);
-            int columns = Mathf.Max(11, Mathf.Max(warehouse.SlotFood + foodGain, warehouse.SlotWeapon + step - foodGain));
+            int columns = Mathf.Max(11, Mathf.CeilToInt((capacity + step) / 2f));
             float cellWidth = Mathf.Min(CellWidth, (trayWidth - 30f) / columns);
             float left = (trayWidth - cellWidth * columns) * 0.5f;
-            for (int row = 0; row < 2; row++)
+            for (int i = 0; i < capacity; i++)
             {
-                bool food = row == 0;
-                int owned = food ? warehouse.SlotFood : warehouse.SlotWeapon;
-                float y = 15f + row * CellHeight;
-                for (int column = 0; column < owned; column++)
-                {
-                    int next = food ? warehouse.SlotFood - 1 : warehouse.SlotFood + 1;
-                    Cell(tray, left + column * cellWidth, y, cellWidth, food ? CellState.Food : CellState.Weapon, null, false,
-                        () => _game.SetWarehouseFoodSlots(warehouse, next), "SlotCell");
-                }
+                var state = i < warehouse.Food ? CellState.Food : i < warehouse.Food + warehouse.Weapon ? CellState.Weapon : CellState.Empty;
+                Cell(tray, left + i % columns * cellWidth, 15f + i / columns * CellHeight, cellWidth, state, null, false, null, "StorageCell");
+            }
 
-                BuildPurchaseCells(tray, left + owned * cellWidth, y, cellWidth, columns - owned, food ? foodGain : step - foodGain,
+            // 가격 칸이 줄 끝에 걸리면 다음 줄에 나눠 놓음
+            int index = capacity, gain = step;
+            for (int row = index / columns; row < 2; row++)
+            {
+                int column = index - row * columns, count = columns - column;
+                BuildPurchaseCells(tray, left + column * cellWidth, 15f + row * CellHeight, cellWidth, count, gain,
                     warehouse, UpgradeType.WarehouseCapacity);
+                gain = Mathf.Max(0, gain - count);
+                index += count;
             }
         }
 

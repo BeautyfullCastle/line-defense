@@ -284,9 +284,9 @@ namespace LineDefense.View.Ui.Proto
                 var gauge = _kit.Box(card, 83f, y + 6f, 20f, 4f, color).rectTransform;
                 Bind(_sideBindings, () =>
                 {
-                    int held = node.Get(resource), slots = node.Slot(resource);
-                    SetText(amount, $"<b>{held}</b>/{slots}");
-                    gauge.sizeDelta = new Vector2(slots > 0 ? 20f * Mathf.Clamp01((float)held / slots) : 0f, 4f);
+                    int held = node.Get(resource), capacity = _game.WarehouseCapacity(node);
+                    SetText(amount, $"<b>{held}</b>");
+                    gauge.sizeDelta = new Vector2(capacity > 0 ? 20f * Mathf.Clamp01((float)held / capacity) : 0f, 4f);
                 });
             }
 

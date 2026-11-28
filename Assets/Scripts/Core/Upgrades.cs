@@ -118,11 +118,7 @@ namespace LineDefense.Core
                     node.CartDwellLevel++;
                     break;
                 case UpgradeType.WarehouseCapacity:
-                    int before = WarehouseCapacity(node);
                     node.StorageLevel++;
-                    // 늘어난 칸은 반올림해 식량에 더 줌(3칸이면 식량 2, 무기 1). 직접 정한 구성은 유지함
-                    node.SlotFood += (int)Math.Ceiling((WarehouseCapacity(node) - before) / 2.0);
-                    node.SlotWeapon = WarehouseCapacity(node) - node.SlotFood;
                     break;
                 case UpgradeType.WarehouseLines:
                     node.LinesLevel++;

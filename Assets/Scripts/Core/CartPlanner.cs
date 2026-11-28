@@ -68,25 +68,27 @@ namespace LineDefense.Core
         }
 
         /// <summary>
-        /// 창고에 가져다 쌓을 몫을 한 개씩 정합니다. 매번 칸이 덜 찬 자원에 주고, 창고의 빈 칸은 넘지 않습니다.
+        /// 창고에 가져다 쌓을 몫을 한 개씩 정합니다. 매번 몫이 덜 찬 자원에 주고, 창고의 자원 몫과 빈 자리는 넘지 않습니다.
         /// 넘겨 싣지 않으므로 마차에 내리지 못할 짐이 남아 자리를 막지 않습니다.
         /// </summary>
-        private static int[] AllocateToWarehouse(Node warehouse, int capacity, int[] available)
+        private int[] AllocateToWarehouse(Node warehouse, int capacity, int[] available)
         {
             var share = new int[2];
-            for (int unitIndex = 0; unitIndex < capacity; unitIndex++)
+            var quotas = new[] { WarehouseQuota(warehouse, Res.Food), WarehouseQuota(warehouse, Res.Weapon) };
+            int units = Math.Min(capacity, WarehouseFree(warehouse));
+            for (int unitIndex = 0; unitIndex < units; unitIndex++)
             {
                 int chosen = -1;
                 float lowestFill = float.MaxValue;
                 foreach (var resource in s_resources)
                 {
                     int index = (int)resource, level = warehouse.Get(resource) + share[index];
-                    if (share[index] >= available[index] || level >= warehouse.Slot(resource))
+                    if (share[index] >= available[index] || level >= quotas[index])
                     {
                         continue;
                     }
 
-                    float fill = (level + .5f) / warehouse.Slot(resource);
+                    float fill = (level + .5f) / quotas[index];
                     if (fill < lowestFill)
                     {
                         lowestFill = fill;

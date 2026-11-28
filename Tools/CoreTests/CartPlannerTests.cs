@@ -85,7 +85,7 @@ namespace CoreTests
         {
             var (game, cart, stops) = Build(NodeType.Farm, NodeType.Warehouse, NodeType.Forge);
             Node farm = stops[0], warehouse = stops[1];
-            warehouse.SlotFood = warehouse.SlotWeapon = 6;
+            warehouse.StorageLevel = 2;
             farm.Stock = 4;
 
             RunUntil(game, () => farm.Stock < 4);
@@ -99,7 +99,6 @@ namespace CoreTests
         {
             var (game, cart, stops) = Build(NodeType.Farm, NodeType.Warehouse);
             Node farm = stops[0], warehouse = stops[1];
-            warehouse.SlotFood = 6;
 
             for (int step = 0; step < 3000; step++)
             {
@@ -121,7 +120,7 @@ namespace CoreTests
         {
             var (game, cart, stops) = Build(NodeType.Farm, NodeType.Warehouse);
             Node farm = stops[0], warehouse = stops[1];
-            warehouse.SlotFood = warehouse.Food = 6;
+            warehouse.Food = 6;
             farm.Stock = 4;
 
             // 마차가 농장을 지나 창고에 닿을 만큼 진행

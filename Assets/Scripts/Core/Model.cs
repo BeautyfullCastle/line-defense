@@ -41,8 +41,6 @@ namespace LineDefense.Core
         // 마굿간, 창고, 요새의 보관량
         public int Food, Weapon;
 
-        // 창고 칸 구성
-        public int SlotFood, SlotWeapon;
         public float Pulse;
         public float EmptyTimer;
 
@@ -68,7 +66,6 @@ namespace LineDefense.Core
             }
         }
 
-        public int Slot(Res resource) => resource == Res.Food ? SlotFood : SlotWeapon;
         public int Reserved(Res resource) => resource == Res.Food ? ReservedFood : ReservedWeapon;
 
         internal void AddReserved(Res resource, int amount)

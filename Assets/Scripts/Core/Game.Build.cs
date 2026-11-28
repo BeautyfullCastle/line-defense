@@ -158,8 +158,7 @@ namespace LineDefense.Core
             }
             else if (kind == BuildKind.Warehouse)
             {
-                int food = (int)Math.Ceiling(BaseWarehouseCapacity / 2.0);
-                node = new Node { Id = _nextNodeId++, Type = NodeType.Warehouse, Position = position, SlotFood = food, SlotWeapon = BaseWarehouseCapacity - food, Born = ElapsedTime };
+                node = new Node { Id = _nextNodeId++, Type = NodeType.Warehouse, Position = position, Born = ElapsedTime };
                 Nodes.Add(node);
                 Bark("warehouse", LineTexts.One("aide", "창고가 섰습니다. 여러 노선을 이 창고에서 만나게 하면, 한 노선이 내려 둔 짐을 다른 노선들이 실어 갑니다."));
             }

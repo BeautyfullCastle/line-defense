@@ -14,7 +14,6 @@ namespace LineDefense.Core
         private int NeedOf(Node fort, Res resource) => Math.Max(0, FortCap - fort.Get(resource) - fort.Reserved(resource));
 
         private int CartRoom(Line line, Cart cart) => Math.Max(0, CartCapacity(line) - cart.Food - cart.Weapon);
-        private int WarehouseRoom(Node node, Res resource) => Math.Max(0, node.Slot(resource) - node.Get(resource));
 
         private int PlanOf(Cart cart, Node fort, Res resource) =>
             cart.Plan != null && cart.Plan.TryGetValue(fort.Id, out var planAmounts) ? planAmounts[(int)resource] : 0;
@@ -210,18 +209,75 @@ namespace LineDefense.Core
             return outList;
         }
 
-        /// <summary>창고 목표량 = min(자원 칸 수, 구간 요새 실수요 합 + 올림(WH_RESERVE x 자원 칸 수))입니다.</summary>
+        /// <summary>창고 목표량 = min(자원 몫, 구간 요새 실수요 합 + 올림(WH_RESERVE x 자원 몫))입니다.</summary>
         public int WarehouseTarget(Node warehouse, Res resource) => ComputeWarehouseTarget(warehouse, resource, WarehouseForts(warehouse));
 
         private int ComputeWarehouseTarget(Node warehouse, Res resource, List<Node> forts)
         {
-            int slot = warehouse.Slot(resource), need = 0;
+            int quota = WarehouseQuota(warehouse, resource, forts), need = 0;
             foreach (var fort in forts)
             {
                 need += NeedOf(fort, resource);
             }
 
-            return Math.Min(slot, need + (int)Math.Ceiling(Balance.WH_RESERVE * slot));
+            return Math.Min(quota, need + (int)Math.Ceiling(Balance.WH_RESERVE * quota));
+        }
+
+        // 마차를 목표량에 가깝게 만들며 옮긴 개수를 돌려줌. 한 개씩 옮겨 창고와 마차 모두 총량을 넘는 순간이 없음.
+        // 창고는 자원 몫까지만 받음. 양쪽이 가득 차 옮기지 못하면 한 개씩 맞바꿈
+        private int Exchange(Line line, Cart cart, Node warehouse, int[] goals)
+        {
+            var quotas = new[] { WarehouseQuota(warehouse, Res.Food), WarehouseQuota(warehouse, Res.Weapon) };
+            bool CanDrop(Res resource) => cart.Get(resource) > goals[(int)resource] && warehouse.Get(resource) < quotas[(int)resource];
+            bool CanTake(Res resource) => cart.Get(resource) < goals[(int)resource] && warehouse.Get(resource) > 0;
+            void Move(Res resource, int toWarehouse)
+            {
+                cart.Add(resource, -toWarehouse);
+                warehouse.Add(resource, toWarehouse);
+            }
+
+            int moved = 0;
+            bool progressed = true;
+            while (progressed)
+            {
+                progressed = false;
+                foreach (var resource in s_resources)
+                {
+                    if (CanDrop(resource) && WarehouseFree(warehouse) > 0)
+                    {
+                        Move(resource, 1);
+                        moved++;
+                        progressed = true;
+                    }
+
+                    if (CanTake(resource) && CartRoom(line, cart) > 0)
+                    {
+                        Move(resource, -1);
+                        moved++;
+                        progressed = true;
+                    }
+                }
+
+                if (progressed)
+                {
+                    continue;
+                }
+
+                foreach (var dropped in s_resources)
+                {
+                    var taken = dropped == Res.Food ? Res.Weapon : Res.Food;
+                    if (CanDrop(dropped) && CanTake(taken))
+                    {
+                        Move(dropped, 1);
+                        Move(taken, -1);
+                        moved += 2;
+                        progressed = true;
+                        break;
+                    }
+                }
+            }
+
+            return moved;
         }
 
         private void ArriveWarehouse(Line line, Cart cart, Node here)
@@ -266,30 +322,14 @@ namespace LineDefense.Core
 
             cart.TransferFood = transfer[0];
             cart.TransferWeapon = transfer[1];
-            // 6. 목표 적재량에 맞춘다. 자리가 비어야 실을 수 있으므로 두 자원을 먼저 내리고 나서 싣는다
+            var goals = new[] { fortShare[0] + transfer[0], fortShare[1] + transfer[1] };
+            moved += Exchange(line, cart, here, goals);              // 6. 목표 적재량에 맞춘다
             foreach (var resource in s_resources)
             {
-                int goal = fortShare[(int)resource] + transfer[(int)resource];
-                if (cart.Get(resource) > goal)
+                if (cart.Get(resource) > goals[(int)resource])
                 {
-                    int unloaded = Math.Min(cart.Get(resource) - goal, WarehouseRoom(here, resource));
-                    cart.Add(resource, -unloaded);
-                    here.Add(resource, unloaded);
-                    moved += unloaded;
-                    if (cart.Get(resource) > goal)
-                    {
-                        full = true;                        // 7. 못 내린 짐은 마차에 남는다
-                    }
+                    full = true;                                    // 7. 못 내린 짐은 마차에 남는다
                 }
-            }
-
-            foreach (var resource in s_resources)
-            {
-                int goal = fortShare[(int)resource] + transfer[(int)resource];
-                int loadAmount = Math.Max(0, Math.Min(Math.Min(goal - cart.Get(resource), here.Get(resource)), CartRoom(line, cart)));
-                here.Add(resource, -loadAmount);
-                cart.Add(resource, loadAmount);
-                moved += loadAmount;
             }
 
             if (moved > 0)
@@ -299,7 +339,7 @@ namespace LineDefense.Core
 
             if (full)
             {
-                Bark("whfull", LineTexts.One("aide", "창고의 해당 자원 칸이 가득 찼습니다. 실어 갈 노선을 잇거나 창고 칸 구성을 바꿔 주십시오."), 40f);
+                Bark("whfull", LineTexts.One("aide", "창고에 더 내려놓을 자리가 없습니다. 실어 갈 노선을 잇거나 창고의 적재 수량을 올려 주십시오."), 40f);
             }
         }
 

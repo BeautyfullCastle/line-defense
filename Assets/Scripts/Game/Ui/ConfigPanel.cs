@@ -46,8 +46,6 @@ namespace LineDefense.View.Ui
             _close.onClick.AddListener(Close);
             _attackRow.Button.Button.onClick.AddListener(() => Upgrade(true));
             _speedRow.Button.Button.onClick.AddListener(() => Upgrade(false));
-            _minus.Button.onClick.AddListener(() => Step(-1));
-            _plus.Button.onClick.AddListener(() => Step(1));
         }
 
         /// <summary>노드의 설정창을 엽니다.</summary>
@@ -158,19 +156,14 @@ namespace LineDefense.View.Ui
             bool fort = node.Type == NodeType.Fort;
             bool stable = node.Type == NodeType.Stable;
             Line line = stable ? _game.LineById(node.LineId) : null;
-            bool store = node.Type == NodeType.Warehouse;
             Show(_fort.gameObject, fort);
-            Show(_store.gameObject, store);
+            Show(_store.gameObject, false);
 
-            // 마굿간은 설정할 것이 없어 빈 카드만 남음
+            // 마굿간과 창고는 설정할 것이 없어 빈 카드만 남음
             float cardHeight = Padding * 2f - 2f;
             if (fort)
             {
                 cardHeight = LayoutFort(node, inner);
-            }
-            else if (store)
-            {
-                cardHeight = LayoutStore(node, inner);
             }
 
             var size = new Vector2(cardWidth, cardHeight);
@@ -230,45 +223,6 @@ namespace LineDefense.View.Ui
         private static float IntervalAt(Balance balance, int level) => balance.FORT_CD / (1f + balance.FORT_SPD_UP_STEP * level);
         private static float ShotsPerWeaponAt(Balance balance, int level) => balance.SHOTS_PER_WEAPON / (1f + balance.FORT_SPD_UP_SIDE * level);
 
-        private float LayoutStore(Node node, float inner)
-        {
-            int capacity = _game.WarehouseCapacity(node);
-            int food = node.SlotFood;
-            int weapon = capacity - food;
-            float y = Padding - 2f;
-
-            SetBox(_head, Padding, y, inner - 24f, 22f);
-            y += 22f + 4f;
-            Show(_headColor.gameObject, false);
-            SetText(_headTitle, "창고 · 보관 칸 설정");
-            SetX(_headTitle.rectTransform, 0f, 240f);
-
-            SetBox(_stepRow, Padding, y, inner, 30f);
-            y += 30f + 8f;
-            SetText(_stepLabel, $"식량 칸 <color={MutedHex}>/ 무기 칸 {weapon}</color>");
-            SetX(_stepLabel.rectTransform, 0f, inner - 118f);
-            SetX(_minus.RectTransform, inner - 108f, 30f);
-            SetText(_stepValue, food.ToString());
-            SetX(_stepValue.rectTransform, inner - 74f, 36f);
-            SetX(_plus.RectTransform, inner - 32f, 30f);
-            _minus.SetInteractable(food > 0);
-            _plus.SetInteractable(food < capacity);
-
-            y = LayoutCells(food, weapon, node.Food, node.Weapon, inner, y);
-
-            y = PlaceText(_info0, $"보관 식량 <color={InkHex}><b>{node.Food}</b></color> · 무기 <color={InkHex}><b>{node.Weapon}</b></color>  |  목표 식량 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Food)}</b></color> · 무기 <color={InkHex}><b>{_game.WarehouseTarget(node, Res.Weapon)}</b></color>", y, inner, 8f);
-            Show(_info1.gameObject, true);
-            y = PlaceText(_info1, "바로 적용됩니다. 칸을 넘는 자원은 마차가 먼저 실어 갑니다. 목표 = 이 창고에서 출발하는 구간 요새들의 빈 칸 + 비축분. 목표보다 여유 있는 창고는 모자란 창고로 짐을 보냅니다.", y, inner, 8f);
-            int overflowCount = Mathf.Max(0, node.Food - node.SlotFood) + Mathf.Max(0, node.Weapon - node.SlotWeapon);
-            Show(_info2.gameObject, overflowCount > 0);
-            if (overflowCount > 0)
-            {
-                y = PlaceText(_info2, $"칸을 넘은 초과분 {overflowCount}개 · 다 실려 나갈 때까지 그 자원은 내리지 않습니다.", y, inner, 8f);
-            }
-
-            return y + Padding;
-        }
-
         private void Upgrade(bool attack)
         {
             var node = _view?.ConfigNode;
@@ -279,46 +233,6 @@ namespace LineDefense.View.Ui
 
             _game.UpgradeFort(node, attack);
             Refresh();
-        }
-
-        private void Step(int delta)
-        {
-            var node = _view?.ConfigNode;
-            if (node == null || _game == null || node.Type != NodeType.Warehouse)
-            {
-                return;
-            }
-
-            _game.SetWarehouseFoodSlots(node, Mathf.Clamp(node.SlotFood + delta, 0, _game.WarehouseCapacity(node)));
-            Refresh();
-        }
-
-        private float LayoutCells(int foodSlotCount, int weaponSlotCount, int heldFood, int heldWeapons, float inner, float y)
-        {
-            int totalSlots = foodSlotCount + weaponSlotCount, cols = Mathf.Max(1, Mathf.CeilToInt(totalSlots / 2f));
-            float boxWidth = cols * Cell + 8f, boxHeight = 2f * Cell + 8f;
-            SetBox(_cellBox, (inner - boxWidth) * 0.5f + Padding, y, boxWidth, boxHeight);
-            while (_cells.Count < totalSlots)
-            {
-                _cells.Add(Instantiate(_cellPrefab, _cellBox, false));
-            }
-
-            int usedFoodSlots = 0, usedWeaponSlots = 0;
-            for (int i = 0; i < totalSlots; i++)
-            {
-                bool food = i < foodSlotCount;
-                bool full = food ? usedFoodSlots++ < heldFood : usedWeaponSlots++ < heldWeapons;
-                var position = new Vector2(4f + Cell / 2f + (i % cols) * Cell, -(4f + Cell / 2f + (i / cols) * Cell));
-                string key = (food ? "circle" : "tri") + (full ? string.Empty : "Ring");
-                var color = food ? Palette.Food : Palette.Weapon;
-                _cells[i].Show(position, full ? 14.9f : 12.5f, _icons.Get(key), full ? color : Palette.WithAlpha(color, 0.7f));
-            }
-            for (int i = totalSlots; i < _cells.Count; i++)
-            {
-                _cells[i].Hide();
-            }
-
-            return y + boxHeight + 8f;
         }
 
         // 글자를 넣고 폭에 맞는 높이로 놓은 뒤 다음 y를 돌려줌. 높이를 재려면 폭을 먼저 맞춰야 함

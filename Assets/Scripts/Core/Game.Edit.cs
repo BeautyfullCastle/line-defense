@@ -290,13 +290,6 @@ namespace LineDefense.Core
             return true;
         }
 
-        public void SetWarehouseFoodSlots(Node warehouse, int food)
-        {
-            int capacity = WarehouseCapacity(warehouse);
-            warehouse.SlotFood = Math.Max(0, Math.Min(capacity, food));
-            warehouse.SlotWeapon = capacity - warehouse.SlotFood;
-        }
-
         /// <summary>골드로 요새를 강화합니다. attack이 true면 공격력, false면 공격 속도입니다.</summary>
         public bool UpgradeFort(Node fort, bool attack) => Upgrade(fort, attack ? UpgradeType.FortAttack : UpgradeType.FortSpeed);
     }
