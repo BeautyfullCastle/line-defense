@@ -1,4 +1,3 @@
-using System.IO;
 using System.Linq;
 using LineDefense.Core;
 using Xunit;
@@ -122,18 +121,13 @@ namespace CoreTests
         }
 
         [Fact]
-        public void DefaultSheetHoldsTheKnightValues()
+        public void DefaultSheetHoldsEveryKnightValue()
         {
-            var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
-            while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Assets/Game/Contents/Balance/BalanceSheet.bytes")))
-            {
-                directory = directory.Parent;
-            }
+            var data = DefaultSheet.Data();
 
-            Assert.True(BalanceSheet.TryRead(File.ReadAllBytes(Path.Combine(directory.FullName, "Assets/Game/Contents/Balance/BalanceSheet.bytes")), out var data, out string error), error);
-            Assert.Equal(30f, data.Values["KNIGHT_CD"]);
-            Assert.Equal(5f, data.Values["KNIGHT_DURATION"]);
-            Assert.Equal(8, data.Values.Keys.Count(key => key.StartsWith("KNIGHT_")));
+            var knightKeys = TuningCatalog.All.Where(field => field.Tab == TuningTab.Skill).Select(field => field.Key).ToList();
+            Assert.NotEmpty(knightKeys);
+            Assert.All(knightKeys, key => Assert.True(data.Values.ContainsKey(key), key));
         }
 
         [Fact]

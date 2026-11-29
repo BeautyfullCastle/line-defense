@@ -32,6 +32,18 @@ namespace CoreTests
             });
         }
 
+        // 시트 값이 범위를 벗어나면 레벨툴의 +, - 버튼을 누르는 순간 값이 범위 끝으로 튐
+        [Fact]
+        public void DefaultSheetValuesAreInsideEveryRange()
+        {
+            var data = DefaultSheet.Data();
+            Assert.All(TuningCatalog.All, field =>
+            {
+                float value = data.Values[field.Key];
+                Assert.True(value >= field.Min && value <= field.Max, field.Key + " " + value);
+            });
+        }
+
         [Fact]
         public void ImmediateValuesReachTheRunningGameAndCanBeReverted()
         {

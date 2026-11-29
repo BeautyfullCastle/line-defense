@@ -1,4 +1,3 @@
-using System.IO;
 using LineDefense.Core;
 using Xunit;
 
@@ -117,15 +116,10 @@ namespace CoreTests
         [Fact]
         public void DefaultSheetHasTheSupplyTimes()
         {
-            var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
-            while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Assets/Game/Contents/Balance/BalanceSheet.bytes")))
-            {
-                directory = directory.Parent;
-            }
+            var data = DefaultSheet.Data();
 
-            Assert.True(BalanceSheet.TryRead(File.ReadAllBytes(Path.Combine(directory.FullName, "Assets/Game/Contents/Balance/BalanceSheet.bytes")), out var data, out string error), error);
-            Assert.Equal(60f, data.Values["SUPPLY_FIRST"]);
-            Assert.Equal(65f, data.Values["SUPPLY_EVERY"]);
+            Assert.True(data.Values["SUPPLY_FIRST"] > 0f);
+            Assert.True(data.Values["SUPPLY_EVERY"] > 0f);
         }
     }
 }

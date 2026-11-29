@@ -1,4 +1,3 @@
-using System.IO;
 using LineDefense.Core;
 using Xunit;
 
@@ -6,41 +5,28 @@ namespace CoreTests
 {
     public class WarehouseAccessTests
     {
-        private static Balance SheetBalance()
-        {
-            var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
-            while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Assets/Game/Contents/Balance/BalanceSheet.bytes")))
-            {
-                directory = directory.Parent;
-            }
-
-            var bytes = File.ReadAllBytes(Path.Combine(directory.FullName, "Assets/Game/Contents/Balance/BalanceSheet.bytes"));
-            Assert.True(BalanceSheet.TryRead(bytes, out var data, out string error), error);
-            // 코드 기본값이 아니라 시트에서 읽는지 보려고 다른 값으로 바꾸고 시작함
-            var balance = new Balance { START_WAREHOUSE = 9f, WH_BASE_LINES = 9f, WH_DWELL_RATE = 9f };
-            BalanceSheet.ApplyTo(balance, data);
-            return balance;
-        }
-
         [Fact]
-        public void TheGameStartsWithOneWarehousePermitThatTakesThreeLines()
+        public void TheGameStartsWithTheSheetsWarehousePermitsAndLineLimit()
         {
-            var game = new Game(SheetBalance(), 1) { EmitEvents = false };
+            var game = new Game(DefaultSheet.Balance(), 1) { EmitEvents = false };
+            var sheet = game.Balance;
 
-            Assert.Equal(1, game.WarehouseTokens);
+            Assert.Equal(Game.RoundToInt(sheet.START_WAREHOUSE), game.WarehouseTokens);
             game.Nodes.Clear();
+            game.CheatAddTokens();
             var warehouse = game.Place(BuildKind.Warehouse, new Vec2(0f, 200f));
             Assert.NotNull(warehouse);
-            Assert.Equal(3, game.WarehouseLineLimit(warehouse));
+            Assert.Equal(Game.RoundToInt(sheet.WH_BASE_LINES), game.WarehouseLineLimit(warehouse));
         }
 
         [Fact]
-        public void CartsStopHalfAsLongAtAWarehouse()
+        public void CartsStopShorterAtAWarehouse()
         {
-            var game = new Game(SheetBalance(), 1) { EmitEvents = false };
+            var game = new Game(new Balance { DWELL = .45f, WH_DWELL_RATE = .5f }, 1) { EmitEvents = false };
             game.Nodes.Clear();
             var stable = game.Place(BuildKind.Stable, new Vec2(-200f, 300f));
             var line = game.LineById(stable.LineId);
+            game.CheatAddTokens();
             var warehouse = game.Place(BuildKind.Warehouse, new Vec2(0f, 300f));
             game.DragTo(line, LineEnd.Tail, warehouse);
             var cart = line.Carts[0];
