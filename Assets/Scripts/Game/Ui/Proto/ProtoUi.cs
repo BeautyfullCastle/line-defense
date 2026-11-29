@@ -82,6 +82,7 @@ namespace LineDefense.View.Ui.Proto
             // 만든 순서가 그리는 순서임. 뒤에 만든 구역이 위에 보임
             BuildWorldOverlay();
             BuildTop();
+            BuildSkill();
             BuildSide();
             BuildDetail();
             BuildNotice();
@@ -96,6 +97,7 @@ namespace LineDefense.View.Ui.Proto
             _cameraFit = cameraFit;
             RefreshWorldOverlay();
             RefreshTop(paused, speed);
+            RefreshSkill();
             RefreshSide();
             RefreshDetail();
             RefreshNotice(Time.unscaledDeltaTime);

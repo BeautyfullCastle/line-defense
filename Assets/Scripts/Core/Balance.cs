@@ -49,6 +49,9 @@ namespace LineDefense.Core
         // 위협 수준
         public float THREAT_START = .4f, THREAT_GROW = .2f;
         public float THREAT_HP_A = .5f, THREAT_HP_B = .5f, THREAT_SPD_A = .8f, THREAT_SPD_B = .2f;
+        // 캐릭터 스킬: 기사단장 "기사단 출격". CD 재사용 대기(초), DURATION 전투 시간(초), RADIUS 출격 범위, REACH 닿는 거리
+        public float KNIGHT_CD = 30f, KNIGHT_DURATION = 5f, KNIGHT_RADIUS = 90f, KNIGHT_COUNT = 5f;
+        public float KNIGHT_DAMAGE = 60f, KNIGHT_ATK_EVERY = .5f, KNIGHT_SPEED = 120f, KNIGHT_REACH = 16f;
         // 골드
         public float GOLD_PER_KILL = 2f;
         // 건물별 업그레이드. STEP 레벨당 변화, MAX 기본 최대 레벨, COST 1레벨 비용, COSTUP 레벨당 비용 증가, SIDE 부가 레벨당 변화
@@ -77,7 +80,7 @@ namespace LineDefense.Core
             "PROD_CAP", "WH_BASE_CAP", "WH_BASE_LINES", "WH_MIN_TRANSFER", "MON_BASE", "ROUTE_EVERY", "ROUTE_MAX", "EXPAND_EVERY",
             "START_STABLE", "START_FORT", "START_WAREHOUSE", "START_GOLD",
             "STB_CAP_STEP", "STB_CAP_MAX", "STB_SPEED_MAX", "STB_DWELL_MAX", "WH_CAP_STEP", "WH_CAP_MAX", "WH_LINES_STEP", "WH_LINES_MAX",
-            "FORT_ATK_UP_MAX", "FORT_SPD_UP_MAX",
+            "FORT_ATK_UP_MAX", "FORT_SPD_UP_MAX", "KNIGHT_COUNT",
         };
 
         private static Dictionary<string, FieldInfo> BuildFields()

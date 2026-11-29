@@ -58,6 +58,14 @@ namespace LineDefense.View
                 case GameEventType.Burst:
                     Burst(gameEvent.From.ToVector2(), 8);
                     break;
+                case GameEventType.SkillHit:
+                    for (int i = 0; i < 3 && Parts.Count < MaxParts; i++)
+                    {
+                        float angle = Random.value * Mathf.PI * 2f, speed = Random.Range(40f, 80f);
+                        Parts.Add(new Part { P = gameEvent.From.ToVector2(), V = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed, Life = Random.Range(0.15f, 0.3f), Col = Palette.Food });
+                    }
+
+                    break;
                 case GameEventType.Float:
                     Floats.Add(new FloatText { P = gameEvent.From.ToVector2(), Life = 1f, Text = gameEvent.Text ?? string.Empty, Col = Palette.Food });
                     break;

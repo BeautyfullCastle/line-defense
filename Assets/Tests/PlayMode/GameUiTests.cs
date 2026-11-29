@@ -87,6 +87,19 @@ namespace LineDefense.Tests
             Assert.That(_ui.Help.IsOpen, Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator SkillButtonIsShownAndClickable()
+        {
+            var skillButton = Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
+                .FirstOrDefault(button => button.isActiveAndEnabled && button.name == "SkillButton");
+            Assert.That(skillButton, Is.Not.Null, "Skill button not found.");
+
+            var top = TopHitAt(CenterOnScreen((RectTransform)skillButton.transform));
+            Assert.That(top != null && top.transform.IsChildOf(skillButton.transform), Is.True);
+            ClickAt(CenterOnScreen((RectTransform)skillButton.transform));
+            yield return null;
+        }
+
         private static Vector2 CenterOnScreen(RectTransform rectTransform) =>
             RectTransformUtility.WorldToScreenPoint(null, rectTransform.TransformPoint(rectTransform.rect.center));
 

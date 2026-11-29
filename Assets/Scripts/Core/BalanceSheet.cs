@@ -33,7 +33,7 @@ namespace LineDefense.Core
         public const string SupplySheetName = "보급 선택지";
 
         /// <summary>밸런스 값을 읽는 시트 이름입니다. 첫 시트는 반드시 있어야 합니다.</summary>
-        public static readonly string[] ValueSheetNames = { "공통", "마굿간·마차", "창고", "요새" };
+        public static readonly string[] ValueSheetNames = { "공통", "마굿간·마차", "창고", "요새", "캐릭터" };
 
         private const string KeyHeader = "코드 상수", ValueHeader = "값";
         private const string StepHeader = "레벨당 변화", SideHeader = "부가 레벨당 변화", LevelHeader = "최대 레벨", CostHeader = "1레벨 비용", CostUpHeader = "레벨당 비용 증가";

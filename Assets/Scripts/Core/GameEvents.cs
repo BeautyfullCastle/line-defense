@@ -2,7 +2,7 @@ namespace LineDefense.Core
 {
     public enum GameEventType
     {
-        Shot, Kill, Burst, Float, Bark, Say, Toast, WaveStart, RewardReady, GameOver, NodePlaced, WallHit
+        Shot, Kill, Burst, Float, Bark, Say, Toast, WaveStart, RewardReady, GameOver, NodePlaced, WallHit, SkillUsed, SkillHit
     }
 
     /// <summary>표현 계층이 소비하는 일회성 이벤트입니다.</summary>

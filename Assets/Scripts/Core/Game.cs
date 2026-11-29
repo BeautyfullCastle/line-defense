@@ -220,6 +220,7 @@ namespace LineDefense.Core
             CartTokens = 0;
             WarehouseLimitBreaks = StableLimitBreaks = FortLimitBreaks = 0;
             _pickCounts.Clear();
+            Skill = Character.CreateSkill();
             Wave = 0;
             Phase = Phase.Countdown;
             Countdown = Balance.FIRST_WAVE;

@@ -55,6 +55,8 @@ namespace LineDefense.Core
             }
 
             _budget = maxActions;
+            // 적이 가까이 온 순간을 놓치지 않게 건설보다 먼저 씀
+            UseSkill();
             // 새로 이을 생산처나 요새가 생기면 순환을 풀어 다시 늘릴 수 있게 함
             if (AnyFreeWork())
             {
@@ -114,6 +116,55 @@ namespace LineDefense.Core
                 {
                     Used();
                 }
+            }
+        }
+
+        // ---------- 스킬 ----------
+
+        // 이만큼 모였거나 성벽에 붙은 적이 있으면 출격시킴
+        private const int SkillCrowd = 3;
+
+        /// <summary>출격 범위 안에 적이 가장 많이 들어오는 자리에 스킬을 씁니다.</summary>
+        private void UseSkill()
+        {
+            if (!CanAct || !_game.CanUseSkill)
+            {
+                return;
+            }
+
+            float reach = _game.Skill.Radius(_game.Balance) * .7f;
+            var wallCenter = new Vec2(0f, Game.WallRadius);
+            Monster best = null;
+            int bestCount = 0;
+            bool bestAtWall = false;
+            foreach (var monster in _game.Monsters)
+            {
+                if (monster.Alpha <= .5f)
+                {
+                    continue;
+                }
+
+                int count = 0;
+                foreach (var other in _game.Monsters)
+                {
+                    if (other.Alpha > .5f && Vec2.Distance(monster.Position, other.Position) <= reach)
+                    {
+                        count++;
+                    }
+                }
+
+                bool atWall = Vec2.Distance(monster.Position, wallCenter) <= Game.WallRadius + 20f;
+                if (count > bestCount || (count == bestCount && atWall && !bestAtWall))
+                {
+                    best = monster;
+                    bestCount = count;
+                    bestAtWall = atWall;
+                }
+            }
+
+            if (best != null && (bestCount >= SkillCrowd || bestAtWall) && _game.UseSkill(best.Position))
+            {
+                Used();
             }
         }
 

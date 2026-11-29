@@ -114,6 +114,14 @@ namespace LineDefense.View
 
             _view.Hover = worldPosition;
 
+            if (_view.AimingSkill)
+            {
+                _view.AimingSkill = false;
+                _game.UseSkill(worldPosition);
+                ProcessEvents();
+                return;
+            }
+
             if (_view.HasMode)
             {
                 // 건설 중에 기존 마굿간·창고·요새를 누르면 건설을 멈추고 설정창을 연다

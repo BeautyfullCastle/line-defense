@@ -130,10 +130,17 @@ namespace LineDefense.View.Ui.Proto
 
         private void RefreshPlacement()
         {
-            bool placing = _view.HasMode;
-            SetActive(_banner, placing);
+            bool placing = _view.HasMode, aiming = _view.AimingSkill;
+            SetActive(_banner, placing || aiming);
             bool hovering = placing && _view.HoverInside;
             SetActive(_tooltip, hovering);
+            if (aiming)
+            {
+                SetText(_bannerText, $"{_game.Character.SkillName} · 출격할 위치를 클릭 (우클릭 / Esc: 취소)");
+                _bannerBorder.color = ProtoKit.Amber;
+                _bannerFill.color = Palette.Panel;
+            }
+
             if (!placing)
             {
                 return;

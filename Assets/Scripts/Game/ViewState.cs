@@ -17,6 +17,9 @@ namespace LineDefense.View
         /// <summary>선택한 건설 종류입니다.</summary>
         public BuildKind Mode;
 
+        /// <summary>스킬 대상 위치를 고르는 중인지 여부입니다.</summary>
+        public bool AimingSkill;
+
         /// <summary>노선 끝을 끌고 있는지 여부입니다.</summary>
         public bool Dragging;
 
@@ -42,6 +45,7 @@ namespace LineDefense.View
         public void ClearSelection()
         {
             HasMode = false;
+            AimingSkill = false;
             Dragging = false;
             DragLine = null;
             DragSegment = -1;

@@ -221,6 +221,7 @@ namespace LineDefense.View
                     case GameEventType.Shot:
                     case GameEventType.Burst:
                     case GameEventType.Float:
+                    case GameEventType.SkillHit:
                         _effects.Add(gameEvent);
                         break;
                     case GameEventType.Kill:
@@ -293,9 +294,11 @@ namespace LineDefense.View
             _ui.Proto.OnSpeed = () => _speed = _speed == 1 ? 2 : _speed == 2 ? 3 : 1;
             _ui.Proto.OnSettings = _ui.Cheat.Toggle;
             _ui.Proto.OnBuild = SetMode;
+            _ui.Proto.OnSkill = ToggleSkillAim;
             _ui.Proto.OnSelect = node =>
             {
                 _view.HasMode = false;
+                _view.AimingSkill = false;
                 OpenConfig(node);
             };
             _ui.Help.OnClose = _ui.Help.Hide;
@@ -404,8 +407,33 @@ namespace LineDefense.View
             _ui.Fly.Punch(FlyTarget.Wall, "-" + damageToShow, Palette.Danger);
         }
 
+        // 스킬 버튼: 대상 위치를 고르는 상태를 켜고 끔. 실제 사용은 월드를 클릭할 때
+        private void ToggleSkillAim()
+        {
+            if (_view.AimingSkill)
+            {
+                _view.AimingSkill = false;
+                return;
+            }
+
+            if (IsBlocked())
+            {
+                return;
+            }
+
+            if (!_game.CanUseSkill)
+            {
+                _ui.Proto.ShowNotice(_game.Skill.Active ? "기사단이 전투 중입니다" : $"재사용까지 {Mathf.CeilToInt(_game.Skill.CooldownLeft)}초 남았습니다");
+                return;
+            }
+
+            CancelSelection();
+            _view.AimingSkill = true;
+        }
+
         private void SetMode(BuildKind kind)
         {
+            _view.AimingSkill = false;
             int tokenCount = kind == BuildKind.Stable ? _game.StableTokens : kind == BuildKind.Fort ? _game.FortTokens : _game.WarehouseTokens;
             if (tokenCount <= 0 || (_view.HasMode && _view.Mode == kind))
             {
@@ -419,6 +447,7 @@ namespace LineDefense.View
         private void CancelSelection()
         {
             _view.HasMode = false;
+            _view.AimingSkill = false;
             _view.Dragging = false;
             _view.DragLine = null;
             _view.DragSegment = -1;

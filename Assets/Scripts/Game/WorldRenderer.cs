@@ -71,6 +71,7 @@ namespace LineDefense.View
             DrawWallAndRoutes(game, cameraFit, labels);
             DrawLines(game, view);
             DrawShots(effects);
+            DrawSkill(game, view);
             DrawNodeLabels(game, cameraFit, labels);
             DrawFx(effects, labels, cameraFit);
             DrawGhost(game, view);
@@ -466,6 +467,49 @@ namespace LineDefense.View
             {
                 labels.Add(cameraFit, floatText.Text, floatText.P.x, floatText.P.y, floatText.Size > 0f ? floatText.Size : 15f, Palette.WithAlpha(floatText.Col, Mathf.Min(1f, floatText.Life * 1.5f)), true);
             }
+        }
+
+        // 스킬 대상 범위, 출격한 범위, 기사단. 기사는 몬스터 위에 보이도록 효과 층에 그림
+        private void DrawSkill(Game game, ViewState view)
+        {
+            var skill = game.Skill;
+            float radius = skill.Radius(game.Balance);
+            if (skill.Active)
+            {
+                DrawSkillArea(skill.Center, radius, Palette.SpeakerGeneral, 0.07f);
+                if (skill is KnightSortieSkill sortie)
+                {
+                    foreach (var knight in sortie.Knights)
+                    {
+                        DrawKnight(game, knight);
+                    }
+                }
+            }
+
+            if (view.AimingSkill && view.HoverInside)
+            {
+                DrawSkillArea(view.Hover, radius, Palette.Food, 0.14f);
+            }
+        }
+
+        private void DrawSkillArea(Vec2 center, float radius, Color color, float fillAlpha)
+        {
+            _effectsBatch.FillCircle(center.X, center.Y, radius, Palette.WithAlpha(color, fillAlpha), 64);
+            _effectsBatch.DashedCircle(center.X, center.Y, radius, 2f, Palette.WithAlpha(color, 0.85f), 9f, 6f);
+        }
+
+        private void DrawKnight(Game game, Knight knight)
+        {
+            float x = knight.Position.X, y = knight.Position.Y;
+            // 친 직후에는 칼을 옆으로 휘두름
+            float sinceStrike = game.Balance.KNIGHT_ATK_EVERY - knight.AttackLeft;
+            float swing = knight.AttackLeft > 0f && sinceStrike < 0.2f ? 1.1f - sinceStrike * 11f : 0f;
+            float angle = knight.Angle + swing;
+            var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            _effectsBatch.Line(x + direction.x * 5f, y + direction.y * 5f, x + direction.x * 20f, y + direction.y * 20f, 3.2f, Palette.Ink, true);
+            _effectsBatch.FillCircle(x, y, 9.5f, Palette.Panel, 20);
+            _effectsBatch.FillCircle(x, y, 7.8f, Palette.SpeakerGeneral, 20);
+            _effectsBatch.FillCircle(x, y, 2.8f, Palette.Food, 12);
         }
 
         // 요새 건설 미리보기의 사거리. 건물 모양은 GhostView가 그림

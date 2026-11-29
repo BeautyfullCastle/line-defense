@@ -81,6 +81,8 @@ namespace LineDefense.Core
             }
 
             StepForts(dt);
+            // 스킬로 쓰러진 몬스터를 같은 틱에 처리하도록 몬스터보다 먼저 진행함
+            Skill.Step(this, dt);
             StepMonsters(dt);
             StepPhase(dt);
 
