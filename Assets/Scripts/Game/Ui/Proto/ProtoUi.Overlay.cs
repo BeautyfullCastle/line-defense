@@ -14,9 +14,8 @@ namespace LineDefense.View.Ui.Proto
         {
             public RectTransform Root;
             public Image Border, Banner;
-            public Text BannerText, Penalty;
-            public Text[] Names = new Text[3];
-            public Image[] Morale = new Image[4];
+            public Text BannerText;
+            public Text[] Names = new Text[2];
             public Image[] Food, Weapon;
         }
 
@@ -177,7 +176,7 @@ namespace LineDefense.View.Ui.Proto
             _tooltip.anchoredPosition = new Vector2(cursor.x - 20f, -(cursor.y + 46f));
         }
 
-        // 요새마다 사기·식량·무기 카드를 띄움. 정보 UI 토글로 끔
+        // 요새마다 식량·무기 카드를 띄움. 정보 UI 토글로 끔
         private void RefreshWorldOverlay()
         {
             int slots = Mathf.Max(1, Mathf.RoundToInt(_game.Balance.FORT_CAP));
@@ -230,15 +229,15 @@ namespace LineDefense.View.Ui.Proto
         private FortCard BuildFortStatus(int slots)
         {
             var card = new FortCard { Food = new Image[slots], Weapon = new Image[slots] };
-            card.Border = _kit.Box(_cardLayer, 0f, 0f, 148f, 74f, ProtoKit.Edge, 10, "FortStatus");
+            card.Border = _kit.Box(_cardLayer, 0f, 0f, 148f, 60f, ProtoKit.Edge, 10, "FortStatus");
             card.Root = card.Border.rectTransform;
-            var fill = _kit.Box(card.Root, 1.5f, 1.5f, 145f, 71f, ProtoKit.Paper, 9).transform;
-            string[] names = { "사기", "식량", "무기" };
-            for (int row = 0; row < 3; row++)
+            var fill = _kit.Box(card.Root, 1.5f, 1.5f, 145f, 57f, ProtoKit.Paper, 9).transform;
+            string[] names = { "식량", "무기" };
+            for (int row = 0; row < names.Length; row++)
             {
                 float y = 5f + row * 14.5f;
                 card.Names[row] = _kit.Label(fill, 12f, y, 26f, 14f, names[row], 10, ProtoKit.Dark, TextAnchor.MiddleLeft, true);
-                var blocks = row == 0 ? card.Morale : row == 1 ? card.Food : card.Weapon;
+                var blocks = row == 0 ? card.Food : card.Weapon;
                 float step = Mathf.Min(12.5f, 88f / blocks.Length);
                 for (int i = 0; i < blocks.Length; i++)
                 {
@@ -246,8 +245,7 @@ namespace LineDefense.View.Ui.Proto
                 }
             }
 
-            card.Penalty = _kit.Label(fill, 80f, 5f, 59f, 14f, string.Empty, 9, ProtoKit.Red, TextAnchor.MiddleRight, true);
-            card.Banner = _kit.Box(fill, 6f, 51f, 133f, 16f, ProtoKit.Soft, 4);
+            card.Banner = _kit.Box(fill, 6f, 37f, 133f, 16f, ProtoKit.Soft, 4);
             card.BannerText = _kit.Label(card.Banner.transform, 0f, 0f, 133f, 16f, string.Empty, 10, ProtoKit.Dark, TextAnchor.MiddleCenter, true);
             return card;
         }
@@ -256,28 +254,22 @@ namespace LineDefense.View.Ui.Proto
         {
             var screen = ScreenToCanvas(_cameraFit.WorldToScreen(node.Position.X, node.Position.Y));
             card.Root.anchoredPosition = new Vector2(screen.x - 74f, -(screen.y + 26f));
-            bool armed = node.Weapon > 0 || node.Ammo > 0f;
-            int morale = Mathf.RoundToInt(node.Morale * 100f);
-            card.Border.color = armed ? ProtoKit.Edge : ProtoKit.Red;
-            for (int i = 0; i < card.Morale.Length; i++)
-            {
-                bool on = i < Mathf.CeilToInt(node.Morale * card.Morale.Length - 0.01f);
-                card.Morale[i].color = on ? (morale < 100 && !armed ? ProtoKit.Red : ProtoKit.Dark) : ProtoKit.Soft;
-            }
-
+            bool armed = node.Weapon > 0 || node.Ammo > 0f, fed = node.Food > 0;
+            int power = Mathf.RoundToInt(_game.FortPower(node) * 100f);
+            bool canAttack = armed && fed;
+            card.Border.color = canAttack ? ProtoKit.Edge : ProtoKit.Red;
             for (int i = 0; i < card.Food.Length; i++)
             {
                 card.Food[i].color = i < node.Food ? ProtoKit.Amber : ProtoKit.Soft;
                 card.Weapon[i].color = i < node.Weapon ? Palette.Weapon : ProtoKit.Soft;
             }
 
-            card.Names[1].color = node.Food > 0 ? ProtoKit.Dark : ProtoKit.Red;
-            card.Names[2].color = armed ? ProtoKit.Dark : ProtoKit.Red;
-            // 식량이 블록 줄을 가리지 않도록 사기가 낮을 때만 감소율을 표시
-            SetText(card.Penalty, morale < 100 ? $"공격 -{100 - morale}%" : string.Empty);
-            card.Banner.color = armed ? ProtoKit.Soft : ProtoKit.Red;
-            card.BannerText.color = armed ? ProtoKit.Dark : ProtoKit.Paper;
-            SetText(card.BannerText, armed ? $"공격 가능 · 공격력 {morale}%" : "공격 불가 · 무기 없음");
+            card.Names[0].color = fed ? ProtoKit.Dark : ProtoKit.Red;
+            card.Names[1].color = armed ? ProtoKit.Dark : ProtoKit.Red;
+            card.Banner.color = canAttack ? ProtoKit.Soft : ProtoKit.Red;
+            card.BannerText.color = canAttack ? ProtoKit.Dark : ProtoKit.Paper;
+            string reason = !fed && !armed ? "식량·무기 없음" : !fed ? "식량 없음" : "무기 없음";
+            SetText(card.BannerText, canAttack ? $"공격 가능 · 공격력 {power}%" : "공격 불가 · " + reason);
         }
     }
 }

@@ -110,26 +110,17 @@ namespace LineDefense.Core
                 }
 
                 fort.Pulse = MathF.Max(0f, fort.Pulse - dt);
-                // 사기: 식량을 1개 먹을 때마다 +MORALE_UP, 먹을 때가 됐는데 식량이 없으면 -MORALE_DOWN
+                // 식량은 전투와 상관없이 정해진 간격마다 1개씩 줄고, 남은 비율이 공격력이 됨
                 fort.FoodTimer += dt;
                 if (fort.FoodTimer >= FortFoodEvery(fort))
                 {
                     fort.FoodTimer = 0f;
-                    if (fort.Food > 0)
-                    {
-                        fort.Food--;
-                        fort.Morale = MathF.Min(1f, fort.Morale + Balance.MORALE_UP);
-                    }
-                    else
-                    {
-                        fort.Morale = MathF.Max(0f, fort.Morale - Balance.MORALE_DOWN);
-                    }
-
-                    fort.Morale = MathF.Round(fort.Morale * 1000f) / 1000f;   // 소수점 오차 제거
+                    fort.Food = Math.Max(0, fort.Food - 1);
                 }
+
                 if (fort.Food <= 0)
                 {
-                    Bark("starve", LineTexts.One("aide", "요새 병사들이 굶고 있습니다! 사기가 떨어지면 화살에 힘이 빠집니다. 식량 마차를 보내 주십시오."), 35f);
+                    Bark("starve", LineTexts.One("aide", "식량이 떨어진 요새가 공격을 멈췄습니다! 식량 마차를 보내 주십시오."), 35f);
                 }
                 else if (Phase == Phase.Wave && fort.Weapon <= 0 && fort.Ammo <= 0)
                 {
@@ -137,8 +128,8 @@ namespace LineDefense.Core
                 }
 
                 fort.Cooldown -= dt;
-                // 사기 0(또는 반올림 피해 0)이면 공격하지 않음
-                if (fort.Cooldown <= 0f && fort.Morale > 0f && FortDamage(fort) > 0 && (fort.Ammo >= 1f || fort.Weapon > 0))
+                // 식량이 없거나 반올림한 피해가 0이면 공격하지 않음
+                if (fort.Cooldown <= 0f && FortDamage(fort) > 0 && (fort.Ammo >= 1f || fort.Weapon > 0))
                 {
                     Monster monster = null;
                     float bestDistance = Balance.RANGE;

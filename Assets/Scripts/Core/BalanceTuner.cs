@@ -165,7 +165,7 @@ namespace LineDefense.Core
                     Add("초당 피해", v => Ratio(v("FORT_ATK"), v("FORT_CD")));
                     Add("무기 1개 사용(초)", v => v("SHOTS_PER_WEAPON") * v("FORT_CD"));
                     Add("분당 식량 소비", v => Ratio(60f, v("FORT_FOOD_EVERY")));
-                    return "계산값 (요새 1곳, 사기 100%, 업그레이드 전)";
+                    return "계산값 (요새 1곳, 식량 가득, 업그레이드 전)";
                 case TuningTab.Haul:
                     Add("생산처 분당 생산", v => Ratio(60f, v("PROD_RATE")));
                     Add("요새 분당 식량 소비", v => Ratio(60f, v("FORT_FOOD_EVERY")));

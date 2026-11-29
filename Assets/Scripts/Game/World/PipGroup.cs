@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LineDefense.View
 {
     /// <summary>
-    /// 개수가 바뀌는 작은 도형(자원 칸, 사기 막대, 강화 표시)을 자식 SpriteRenderer로 그립니다.
+    /// 개수가 바뀌는 작은 도형(자원 칸, 강화 표시)을 자식 SpriteRenderer로 그립니다.
     /// 매 프레임 Begin, 그리기, End 순서로 부르면 쓰지 않은 자식은 숨깁니다.
     /// 좌표는 y 아래 방향 월드 단위이며 부모 기준입니다.
     /// </summary>

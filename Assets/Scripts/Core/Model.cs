@@ -45,7 +45,7 @@ namespace LineDefense.Core
         public float EmptyTimer;
 
         // 요새
-        public float Ammo, Cooldown, FoodTimer, Morale;
+        public float Ammo, Cooldown, FoodTimer;
         public int AttackLevel, SpeedLevel;
 
         // 마굿간(이동 속도·상하차는 그 노선 마차 전부에 적용)과 창고의 업그레이드 레벨

@@ -168,7 +168,7 @@ namespace LineDefense.View.Ui
         {
             float y = Padding - 2f;
             y = PlaceText(_fortTitle, "요새 강화", y, inner - 24f, 8f);
-            y = PlaceText(_fortInfo, $"보유 골드 <color={InkHex}><b>{HudView.FormatNumber(_game.Gold)}</b></color> · 사기 {Mathf.RoundToInt(node.Morale * 100f)}% · 지금 한 발 피해 {_game.FortDamage(node)}", y, inner, 8f);
+            y = PlaceText(_fortInfo, $"보유 골드 <color={InkHex}><b>{HudView.FormatNumber(_game.Gold)}</b></color> · 공격력 {Mathf.RoundToInt(_game.FortPower(node) * 100f)}% · 지금 한 발 피해 {_game.FortDamage(node)}", y, inner, 8f);
             var balance = _game.Balance;
             for (int upgradeIndex = 0; upgradeIndex < 2; upgradeIndex++)
             {

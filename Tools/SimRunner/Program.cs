@@ -192,7 +192,7 @@ namespace SimRunner
             builder.Append(" |");
             foreach (var fort in game.Nodes.Where(node => node.Type == NodeType.Fort))
             {
-                builder.Append(" T(" + fort.Food + "/" + fort.Weapon + " m" + fort.Morale.ToString("0.0", CultureInfo.InvariantCulture) + " L" + fort.AttackLevel + fort.SpeedLevel + ")");
+                builder.Append(" T(" + fort.Food + "/" + fort.Weapon + " L" + fort.AttackLevel + fort.SpeedLevel + ")");
             }
 
             builder.Append(" | prod");
@@ -214,7 +214,7 @@ namespace SimRunner
                 + "  forts " + forts.Count
                 + "  food " + (forts.Count > 0 ? F(forts.Average(fort => fort.Food)) : "-")
                 + "  weapon " + (forts.Count > 0 ? F(forts.Average(fort => fort.Weapon)) : "-")
-                + "  morale " + (forts.Count > 0 ? forts.Average(fort => fort.Morale).ToString("0.00", CultureInfo.InvariantCulture) : "-")
+                + "  power " + (forts.Count > 0 ? forts.Average(game.FortPower).ToString("0.00", CultureInfo.InvariantCulture) : "-")
                 + "  gold " + F(game.Gold)
                 + "  lines " + game.Lines.Count
                 + "  carts " + carts

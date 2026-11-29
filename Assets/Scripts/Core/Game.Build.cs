@@ -171,7 +171,6 @@ namespace LineDefense.Core
                     Position = position,
                     Food = Math.Min(RoundToInt(Balance.FORT_CAP), RoundToInt(Balance.FORT_START_FOOD)),
                     Weapon = Math.Min(RoundToInt(Balance.FORT_CAP), RoundToInt(Balance.FORT_START_WEAPON)),
-                    Morale = MathF.Min(1f, Balance.FORT_START_MORALE),
                     Born = ElapsedTime,
                 };
                 Nodes.Add(node);

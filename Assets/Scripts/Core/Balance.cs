@@ -32,7 +32,6 @@ namespace LineDefense.Core
         public float CART_BASE_SPEED = 64f, CART_BASE_CAP = 4f, DWELL = .45f, LINE_START_CARTS = 1f;
         // 요새
         public float RANGE = 165f, FORT_ATK = 150f, FORT_CD = .75f, SHOTS_PER_WEAPON = 4f, FORT_FOOD_EVERY = 8f;
-        public float MORALE_UP = .2f, MORALE_DOWN = .2f, FORT_START_MORALE = .4f;
         public float FORT_CAP = 4f, FORT_START_FOOD = 2f, FORT_START_WEAPON = 2f;
         // 생산 건물
         public float PROD_RATE = 9.5f, PROD_CAP = 4f, PRODUCER_EVERY = 48f;

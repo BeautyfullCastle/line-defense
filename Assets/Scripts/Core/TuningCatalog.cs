@@ -97,15 +97,12 @@ namespace LineDefense.Core
             Add("FORT_ATK", "공격력", "체력", 10f, 0f, 100000f, Now);
             Add("FORT_CD", "공격 간격", "초", .05f, .05f, 30f, Now);
             Add("SHOTS_PER_WEAPON", "무기당 화살", "발", 1f, 1f, 100f, Now);
-            Begin(TuningTab.Fort, "식량과 사기");
+            Begin(TuningTab.Fort, "식량");
             Add("FORT_FOOD_EVERY", "식량 소비 간격", "초", .5f, .5f, 600f, Now);
-            Add("MORALE_UP", "식량 먹을 때 사기", "비율", .05f, 0f, 1f, Now);
-            Add("MORALE_DOWN", "굶을 때 사기 하락", "비율", .05f, 0f, 1f, Now);
             Begin(TuningTab.Fort, "보관과 시작 상태");
             Add("FORT_CAP", "자원별 보관 칸", "칸", 1f, 1f, 20f, Now);
             Add("FORT_START_FOOD", "새 요새 식량", "개", 1f, 0f, 20f, Next);
             Add("FORT_START_WEAPON", "새 요새 무기", "개", 1f, 0f, 20f, Next);
-            Add("FORT_START_MORALE", "새 요새 사기", "비율", .05f, 0f, 1f, Next);
             Begin(TuningTab.Fort, "업그레이드");
             Upgrade("FORT_ATK_UP", "공격력", .05f, "식량 소비 증가");
             Upgrade("FORT_SPD_UP", "공격 속도", .05f, "화살 소비 증가");
