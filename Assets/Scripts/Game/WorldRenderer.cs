@@ -66,13 +66,17 @@ namespace LineDefense.View
             _effectsBatch.Begin();
             labels.Begin();
             DrawTerrain(game, view, cameraFit, labels);
-            DrawRanges(game);
+            if (view.ShowInfo)
+            {
+                DrawRanges(game);
+            }
+
             _wallGlow = effects.WallGlow;
             DrawWallAndRoutes(game, cameraFit, labels);
             DrawLines(game, view);
             DrawShots(effects);
             DrawSkill(game, view);
-            DrawNodeLabels(game, cameraFit, labels);
+            DrawNodeLabels(game, view, cameraFit, labels);
             DrawFx(effects, labels, cameraFit);
             DrawGhost(game, view);
             _sprites.Sync(game, view);
@@ -527,7 +531,7 @@ namespace LineDefense.View
         }
 
         // 요새의 식량·무기 없음 경고와 창고의 노선 수 표시
-        private void DrawNodeLabels(Game game, CameraFit cameraFit, WorldLabels labels)
+        private void DrawNodeLabels(Game game, ViewState view, CameraFit cameraFit, WorldLabels labels)
         {
             float t = game.ElapsedTime;
             foreach (var node in game.Nodes)
@@ -536,7 +540,11 @@ namespace LineDefense.View
                 float popScale = popProgress < 1f ? 0.4f + 0.6f * popProgress + Mathf.Sin(popProgress * Mathf.PI) * 0.25f : 1f;
                 if (node.Type == NodeType.Fort)
                 {
-                    FortLabel(node, t, popScale, cameraFit, labels);
+                    // 정보 UI가 켜져 있으면 같은 자리의 요새 카드가 이유까지 알려줌
+                    if (!view.ShowInfo)
+                    {
+                        FortLabel(node, t, popScale, cameraFit, labels);
+                    }
                 }
                 else if (node.Type == NodeType.Warehouse)
                 {

@@ -33,6 +33,9 @@ namespace LineDefense.View.Ui.Proto
         private RectTransform _goldRect, _hpRect;
         private bool _infoOn = true;
 
+        /// <summary>화면 위 "정보 UI" 토글이 켜져 있는지 여부입니다.</summary>
+        public bool InfoOn => _infoOn;
+
         /// <summary>PPT 픽셀 하나가 차지하는 화면 픽셀 수입니다.</summary>
         public float PixelScale => Mathf.Min(_canvas.pixelRect.width / DesignWidth, _canvas.pixelRect.height / DesignHeight);
 

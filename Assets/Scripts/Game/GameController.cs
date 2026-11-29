@@ -135,6 +135,7 @@ namespace LineDefense.View
 
             HandlePointer();
 
+            _view.ShowInfo = _ui.Proto.InfoOn;
             _world.Render(_game, _view, _cameraFit, _effects, _labels);
             _ui.Proto.Refresh(_game, _view, _cameraFit, _paused, _speed);
             _ui.Cheat.Refresh(_game, _speed, _auto, _framesPerSecond);

@@ -9,6 +9,8 @@ namespace LineDefense.View.Ui.Proto
     public sealed partial class ProtoUi
     {
         private const float NoticeDuration = 2.8f, EffectDuration = 0.9f;
+        // 요새 카드 크기(PPT 픽셀)와, 카드 아래 끝을 요새 중심에서 띄우는 높이(월드 단위)
+        private const float FortCardWidth = 148f, FortCardHeight = 60f, FortCardLift = 24f;
 
         private sealed class FortCard
         {
@@ -176,7 +178,7 @@ namespace LineDefense.View.Ui.Proto
             _tooltip.anchoredPosition = new Vector2(cursor.x - 20f, -(cursor.y + 46f));
         }
 
-        // 요새마다 식량·무기 카드를 띄움. 정보 UI 토글로 끔
+        // 요새마다 그 위에 식량·무기 카드를 띄움. 정보 UI 토글로 끔
         private void RefreshWorldOverlay()
         {
             int slots = Mathf.Max(1, Mathf.RoundToInt(_game.Balance.FORT_CAP));
@@ -229,7 +231,7 @@ namespace LineDefense.View.Ui.Proto
         private FortCard BuildFortStatus(int slots)
         {
             var card = new FortCard { Food = new Image[slots], Weapon = new Image[slots] };
-            card.Border = _kit.Box(_cardLayer, 0f, 0f, 148f, 60f, ProtoKit.Edge, 10, "FortStatus");
+            card.Border = _kit.Box(_cardLayer, 0f, 0f, FortCardWidth, FortCardHeight, ProtoKit.Edge, 10, "FortStatus");
             card.Root = card.Border.rectTransform;
             var fill = _kit.Box(card.Root, 1.5f, 1.5f, 145f, 57f, ProtoKit.Paper, 9).transform;
             string[] names = { "식량", "무기" };
@@ -252,8 +254,8 @@ namespace LineDefense.View.Ui.Proto
 
         private void UpdateFortStatus(FortCard card, Node node)
         {
-            var screen = ScreenToCanvas(_cameraFit.WorldToScreen(node.Position.X, node.Position.Y));
-            card.Root.anchoredPosition = new Vector2(screen.x - 74f, -(screen.y + 26f));
+            var anchor = ScreenToCanvas(_cameraFit.WorldToScreen(node.Position.X, node.Position.Y - FortCardLift));
+            card.Root.anchoredPosition = new Vector2(anchor.x - FortCardWidth * 0.5f, -(anchor.y - FortCardHeight));
             bool armed = node.Weapon > 0 || node.Ammo > 0f, fed = node.Food > 0;
             int power = Mathf.RoundToInt(_game.FortPower(node) * 100f);
             bool canAttack = armed && fed;

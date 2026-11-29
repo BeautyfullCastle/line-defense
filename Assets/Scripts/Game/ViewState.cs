@@ -5,6 +5,9 @@ namespace LineDefense.View
     /// <summary>시뮬레이션에는 없고 화면에만 있는 상태(모드, 드래그, 호버, 카메라 보간)입니다.</summary>
     public sealed class ViewState
     {
+        /// <summary>정보 UI가 켜져 있는지 여부입니다. 요새 상태 카드와 공격 범위를 함께 보이거나 숨깁니다.</summary>
+        public bool ShowInfo = true;
+
         /// <summary>보간 중인 개척지 반폭입니다.</summary>
         public float DisplayHalfWidth;
 
