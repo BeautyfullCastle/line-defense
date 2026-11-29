@@ -135,22 +135,7 @@ namespace LineDefense.Core
             var available = new[] { cart.Food, cart.Weapon };
             available[(int)ProductOf(producer)] += producer.Stock;
             // 다음 요새나 창고에 닿기 전에 지나는 생산 건물에서 더 실을 수 있음. 가는 동안 1개쯤 더 만들어진다고 봄
-            var ahead = new List<Node>();
-            Walk(line, cart.PointIndex, cart.Direction, node =>
-            {
-                if (node.Type == NodeType.Fort || node.Type == NodeType.Warehouse)
-                {
-                    return true;
-                }
-
-                if (node != producer && IsProducer(node) && !ahead.Contains(node))
-                {
-                    ahead.Add(node);
-                }
-
-                return false;
-            });
-            foreach (var node in ahead)
+            foreach (var node in ProducersAhead(line, cart, producer))
             {
                 available[(int)ProductOf(node)] += node.Stock + 1;
             }
@@ -201,7 +186,75 @@ namespace LineDefense.Core
             return targets;
         }
 
-        private static bool IsProducer(Node node) => node.Type == NodeType.Farm || node.Type == NodeType.Forge;
+        /// <summary>다음 요새나 창고에 닿기 전에 지나는 다른 생산 건물입니다. 노선 끝에서 되돌아오는 길도 포함합니다.</summary>
+        private List<Node> ProducersAhead(Line line, Cart cart, Node producer)
+        {
+            var ahead = new List<Node>();
+            Walk(line, cart.PointIndex, cart.Direction, node =>
+            {
+                if (node.Type == NodeType.Fort || node.Type == NodeType.Warehouse)
+                {
+                    return true;
+                }
+
+                if (node != producer && IsProducer(node) && !ahead.Contains(node))
+                {
+                    ahead.Add(node);
+                }
+
+                return false;
+            });
+            return ahead;
+        }
+
+        /// <summary>
+        /// 이번에 필요한 need개 가운데 지금 생산 건물에서 실을 몫입니다. 같은 자원을 내는 앞쪽 생산 건물까지 합쳐
+        /// 재고가 가장 많이 남은 곳부터 한 개씩 맡깁니다(같으면 지금 이곳). 먼저 만나는 곳에서 다 채우면
+        /// 끝자락의 생산 건물이 가득 찬 채 생산을 멈추기 때문입니다. 창고나 요새 앞의 마지막 생산 건물은 앞쪽이 없어 필요한 만큼 싣습니다.
+        /// </summary>
+        private int PickupShare(Line line, Cart cart, Node producer, int need)
+        {
+            var others = new List<int>();
+            foreach (var node in ProducersAhead(line, cart, producer))
+            {
+                if (ProductOf(node) == ProductOf(producer))
+                {
+                    others.Add(node.Stock);
+                }
+            }
+
+            int here = producer.Stock, mine = 0;
+            for (int unitIndex = 0; unitIndex < need; unitIndex++)
+            {
+                int fullest = -1;
+                for (int i = 0; i < others.Count; i++)
+                {
+                    if (others[i] > here && (fullest < 0 || others[i] > others[fullest]))
+                    {
+                        fullest = i;
+                    }
+                }
+
+                if (fullest >= 0)
+                {
+                    others[fullest]--;
+                }
+                else if (here > 0)
+                {
+                    here--;
+                    mine++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            return mine;
+        }
+
+        private static bool IsProducer(Node node)
+ => node.Type == NodeType.Farm || node.Type == NodeType.Forge;
 
         private static Res ProductOf(Node producer) => producer.Type == NodeType.Farm ? Res.Food : Res.Weapon;
     }

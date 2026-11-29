@@ -453,7 +453,7 @@ namespace LineDefense.Core
 
             var resource = ProductOf(node);
             int target = CartTargets(line, cart, node)[(int)resource];
-            int take = Math.Max(0, Math.Min(Math.Min(target - cart.Get(resource), CartRoom(cart)), node.Stock));
+            int take = PickupShare(line, cart, node, Math.Max(0, Math.Min(target - cart.Get(resource), CartRoom(cart))));
             node.Stock -= take;
             cart.Add(resource, take);
             return take;
