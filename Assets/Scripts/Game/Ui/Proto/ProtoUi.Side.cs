@@ -80,6 +80,7 @@ namespace LineDefense.View.Ui.Proto
             }
 
             var hash = new HashCode();
+            hash.Add(_tuner?.Revision ?? 0);
             hash.Add(_openSide);
             hash.Add(selected?.Id ?? -1);
             if (_openSide >= 0)

@@ -70,6 +70,9 @@ namespace LineDefense.View
         {
             _game = new Game(balance);
             _bot = new Bot(_game);
+            // 불러온 시트가 새 기준값이 되므로 레벨툴에서 바꾼 값은 버림
+            _tuner = new BalanceTuner(_game);
+            _ui.Proto.SetTuner(_tuner);
             _ui.Cheat.SetBalanceSource(BalanceStore.ImportedName);
             ResetView();
         }

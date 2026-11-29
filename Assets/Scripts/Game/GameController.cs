@@ -18,6 +18,7 @@ namespace LineDefense.View
 
         private Game _game;
         private Bot _bot;
+        private BalanceTuner _tuner;
         private ViewState _view;
         private Effects _effects;
         private CameraFit _cameraFit;
@@ -61,7 +62,8 @@ namespace LineDefense.View
 
         private void StartNewGame()
         {
-            _game.NewGame();
+            // 레벨툴에서 새 게임을 기다리던 값까지 넣고 시작함
+            _tuner.StartNewGame();
             ResetView();
         }
 
@@ -129,7 +131,7 @@ namespace LineDefense.View
             float k = Mathf.Min(1f, realDeltaTime * 2.2f);
             _view.DisplayHalfWidth += (_game.HalfWidth - _view.DisplayHalfWidth) * k;
             _view.DisplayDepth += (_game.Depth - _view.DisplayDepth) * k;
-            _cameraFit.Update(_view.DisplayHalfWidth, _view.DisplayDepth, _ui.HeaderPixels, _ui.FooterPixels);
+            _cameraFit.Update(_view.DisplayHalfWidth, _view.DisplayDepth, _ui.HeaderPixels, _ui.FooterPixels, _ui.Proto.RightPixels);
 
             HandlePointer();
 
@@ -142,10 +144,18 @@ namespace LineDefense.View
         {
             // 클릭한 버튼이 선택 상태로 남아 Space/Enter에 다시 눌리는 것을 막음
             var eventSystem = EventSystem.current;
-            if (eventSystem != null && eventSystem.currentSelectedGameObject != null)
+            if (eventSystem != null && eventSystem.currentSelectedGameObject != null && !IsTyping())
             {
                 eventSystem.SetSelectedGameObject(null);
             }
+        }
+
+        // 숫자를 입력하는 중에는 선택을 유지하고 단축키를 받지 않음
+        private static bool IsTyping()
+        {
+            var eventSystem = EventSystem.current;
+            var selected = eventSystem != null ? eventSystem.currentSelectedGameObject : null;
+            return selected != null && selected.TryGetComponent<UnityEngine.UI.InputField>(out var input) && input.isFocused;
         }
 
         private bool IsBlocked() => _ui.Help.IsOpen || _ui.Dialogue.Blocking || _game.Over || _game.Phase == Phase.Reward || _rewardPending;
@@ -295,6 +305,14 @@ namespace LineDefense.View
             _ui.Proto.OnSettings = _ui.Cheat.Toggle;
             _ui.Proto.OnBuild = SetMode;
             _ui.Proto.OnSkill = ToggleSkillAim;
+            _ui.Proto.OnNewGame = StartNewGame;
+            _ui.Proto.OnToggleAuto = () => _auto = !_auto;
+            _ui.Proto.IsAuto = () => _auto;
+            _ui.Proto.OnTestCommand = command =>
+            {
+                command(_game);
+                ProcessEvents();
+            };
             _ui.Proto.OnSelect = node =>
             {
                 _view.HasMode = false;
@@ -457,6 +475,16 @@ namespace LineDefense.View
 
         private void HandleKeys()
         {
+            if (Input.GetKeyDown(KeyCode.F2))
+            {
+                _ui.Proto.ToggleLevelTool();
+            }
+
+            if (IsTyping())
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 CancelSelection();

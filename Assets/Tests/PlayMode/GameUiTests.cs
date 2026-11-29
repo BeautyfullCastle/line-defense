@@ -100,6 +100,31 @@ namespace LineDefense.Tests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator LevelToolOpensAndEditsAValue()
+        {
+            ClickAt(CenterOnScreen((RectTransform)FindButton("LevelToolButton").transform));
+            // 목록은 다음 프레임에 만들어지고, 그다음 프레임에 배치가 끝남
+            yield return null;
+            yield return null;
+
+            var up = FindButton("Up_KNIGHT_DAMAGE");
+            var input = GameObject.Find("Input_KNIGHT_DAMAGE").GetComponentInChildren<InputField>();
+            float before = float.Parse(input.text, System.Globalization.CultureInfo.InvariantCulture);
+            ClickAt(CenterOnScreen((RectTransform)up.transform));
+            yield return null;
+
+            Assert.That(float.Parse(input.text, System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(before + 5f));
+        }
+
+        private static Button FindButton(string name)
+        {
+            var found = Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
+                .FirstOrDefault(button => button.isActiveAndEnabled && button.name == name);
+            Assert.That(found, Is.Not.Null, name + " not found.");
+            return found;
+        }
+
         private static Vector2 CenterOnScreen(RectTransform rectTransform) =>
             RectTransformUtility.WorldToScreenPoint(null, rectTransform.TransformPoint(rectTransform.rect.center));
 

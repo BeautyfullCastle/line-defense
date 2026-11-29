@@ -31,7 +31,7 @@ namespace LineDefense.View.Ui.Proto
 
         private RectTransform FullScreen(string name)
         {
-            var layer = _kit.Node(transform, name, 0f, 0f, 0f, 0f);
+            var layer = _kit.Node(_gameRoot, name, 0f, 0f, 0f, 0f);
             layer.anchorMin = Vector2.zero;
             layer.anchorMax = Vector2.one;
             layer.offsetMin = layer.offsetMax = Vector2.zero;

@@ -37,7 +37,7 @@ namespace LineDefense.View.Ui.Proto
         public float PixelScale => Mathf.Min(_canvas.pixelRect.width / DesignWidth, _canvas.pixelRect.height / DesignHeight);
 
         public float HeaderPixels => TopInset * PixelScale;
-        public float FooterPixels => BottomInset * PixelScale;
+        public float FooterPixels => BottomInset * PixelScale * DetailScale;
 
         /// <summary>기존 UI 캔버스 바로 아래에 새 캔버스를 만듭니다. 치트·도움말·획득 연출은 그 위에 보입니다.</summary>
         public static ProtoUi Create(UiRoot ui, Canvas uiCanvas, Font regular, Font bold, IconSet icons)
@@ -79,6 +79,12 @@ namespace LineDefense.View.Ui.Proto
 
         private void Build()
         {
+            // 레벨툴을 뺀 화면은 모두 이 아래에 두어, 툴이 열리면 함께 왼쪽으로 좁힘
+            _gameRoot = _kit.Node(transform, "GameRoot", 0f, 0f, 0f, 0f);
+            _gameRoot.anchorMin = Vector2.zero;
+            _gameRoot.anchorMax = Vector2.one;
+            _gameRoot.offsetMin = _gameRoot.offsetMax = Vector2.zero;
+
             // 만든 순서가 그리는 순서임. 뒤에 만든 구역이 위에 보임
             BuildWorldOverlay();
             BuildTop();
@@ -87,6 +93,8 @@ namespace LineDefense.View.Ui.Proto
             BuildDetail();
             BuildNotice();
             BuildPopups();
+            RememberFittedAreas();
+            BuildLevelTool();
         }
 
         /// <summary>매 프레임 게임 상태를 화면에 반영합니다.</summary>
@@ -102,6 +110,7 @@ namespace LineDefense.View.Ui.Proto
             RefreshDetail();
             RefreshNotice(Time.unscaledDeltaTime);
             RefreshPopups();
+            RefreshLevelTool();
         }
 
         private void NotReady() => ShowNotice(NotReadyText);
@@ -109,7 +118,7 @@ namespace LineDefense.View.Ui.Proto
         // 화면 모서리나 가운데에 붙는 구역. 좌표는 1600x900 기준 위치를 그대로 받음
         private RectTransform Area(string name, Vector2 anchor, float x, float y, float width, float height)
         {
-            var rectTransform = _kit.Node(transform, name, 0f, 0f, width, height);
+            var rectTransform = _kit.Node(_gameRoot, name, 0f, 0f, width, height);
             rectTransform.anchorMin = rectTransform.anchorMax = anchor;
             rectTransform.anchoredPosition = new Vector2(x - anchor.x * DesignWidth, -(y - (1f - anchor.y) * DesignHeight));
             return rectTransform;

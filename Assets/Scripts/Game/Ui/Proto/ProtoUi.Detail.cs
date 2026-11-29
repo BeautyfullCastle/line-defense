@@ -60,6 +60,7 @@ namespace LineDefense.View.Ui.Proto
             }
 
             var hash = new HashCode();
+            hash.Add(_tuner?.Revision ?? 0);
             hash.Add(node.Id);
             hash.Add(node.Type == NodeType.Warehouse ? node.Food : 0);
             hash.Add(node.Type == NodeType.Warehouse ? node.Weapon : 0);

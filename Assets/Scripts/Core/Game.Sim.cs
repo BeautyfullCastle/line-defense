@@ -243,7 +243,11 @@ namespace LineDefense.Core
             StepWave(dt);
 
             // 보급은 침공과 상관없이 정해진 시간마다 옴
-            SupplyCountdown -= dt;
+            if (!CheatNoSupply)
+            {
+                SupplyCountdown -= dt;
+            }
+
             // 같은 틱에 성벽이 무너지면 보급 창과 게임 오버가 겹치므로 성벽이 남아 있을 때만 받음
             if (SupplyCountdown <= 0f && Wall > 0f)
             {
@@ -320,15 +324,20 @@ namespace LineDefense.Core
         {
             _spawnTimer = MathF.Max(Balance.SPAWN_GAP_MIN, Balance.SPAWN_GAP - Routes.Count * Balance.SPAWN_GAP_STEP);
             var entry = _spawnQueue.Dequeue();
-            float angle = entry.Angle + RandomRange(-.05f, .05f), radius = WallRadius + DenDistance + RandomRange(-5f, 15f);
-            int health = Math.Max(1, RoundToInt((Balance.HP_BASE + MathF.Floor(Balance.HP_GROW * (Wave - 1))) * (Balance.THREAT_HP_A + Balance.THREAT_HP_B * entry.Threat)));
+            SpawnMonster(entry.Angle, entry.Threat, Wave);
+        }
+
+        private void SpawnMonster(float routeAngle, float threat, int wave)
+        {
+            float angle = routeAngle + RandomRange(-.05f, .05f), radius = WallRadius + DenDistance + RandomRange(-5f, 15f);
+            int health = Math.Max(1, RoundToInt((Balance.HP_BASE + MathF.Floor(Balance.HP_GROW * (wave - 1))) * (Balance.THREAT_HP_A + Balance.THREAT_HP_B * threat)));
             Monsters.Add(new Monster
             {
                 Position = new Vec2(MathF.Cos(angle) * radius, WallRadius + MathF.Sin(angle) * radius),
                 Hp = health,
                 MaxHp = health,
-                Speed = (Balance.SPD_BASE + Wave * Balance.SPD_GROW + RandomRange(0f, Balance.MON_SPD_RND)) * (Balance.THREAT_SPD_A + Balance.THREAT_SPD_B * entry.Threat),
-                Size = .75f + .25f * entry.Threat,
+                Speed = (Balance.SPD_BASE + wave * Balance.SPD_GROW + RandomRange(0f, Balance.MON_SPD_RND)) * (Balance.THREAT_SPD_A + Balance.THREAT_SPD_B * threat),
+                Size = .75f + .25f * threat,
                 Alpha = 0f,
                 HitFlash = 0f,
                 BobPhase = (float)_random.NextDouble() * 6f,
