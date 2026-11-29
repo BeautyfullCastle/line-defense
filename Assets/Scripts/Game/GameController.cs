@@ -158,7 +158,7 @@ namespace LineDefense.View
             return selected != null && selected.TryGetComponent<UnityEngine.UI.InputField>(out var input) && input.isFocused;
         }
 
-        private bool IsBlocked() => _ui.Help.IsOpen || _ui.Dialogue.Blocking || _game.Over || _game.Phase == Phase.Reward || _rewardPending;
+        private bool IsBlocked() => _ui.Proto.ReviewOpen || _ui.Help.IsOpen || _ui.Dialogue.Blocking || _game.Over || _game.Phase == Phase.Reward || _rewardPending;
 
         private float Simulate(float realDeltaTime)
         {
@@ -305,14 +305,7 @@ namespace LineDefense.View
             _ui.Proto.OnSettings = _ui.Cheat.Toggle;
             _ui.Proto.OnBuild = SetMode;
             _ui.Proto.OnSkill = ToggleSkillAim;
-            _ui.Proto.OnNewGame = StartNewGame;
-            _ui.Proto.OnToggleAuto = () => _auto = !_auto;
-            _ui.Proto.IsAuto = () => _auto;
-            _ui.Proto.OnTestCommand = command =>
-            {
-                command(_game);
-                ProcessEvents();
-            };
+            WireLevelTool();
             _ui.Proto.OnSelect = node =>
             {
                 _view.HasMode = false;
@@ -475,6 +468,17 @@ namespace LineDefense.View
 
         private void HandleKeys()
         {
+            // 검토 창이 열려 있으면 Esc로 닫는 것만 받음
+            if (_ui.Proto.ReviewOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape) && !IsTyping())
+                {
+                    _ui.Proto.CloseReview();
+                }
+
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.F2))
             {
                 _ui.Proto.ToggleLevelTool();

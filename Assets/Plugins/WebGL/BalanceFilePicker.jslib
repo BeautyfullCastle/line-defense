@@ -24,5 +24,21 @@ mergeInto(LibraryManager.library, {
     };
     document.body.appendChild(input);
     input.click();
+  },
+  // 내보낸 밸런스 시트를 브라우저 다운로드로 내려받음
+  BalanceDownloadFile: function (namePtr, base64Ptr) {
+    var bin = atob(UTF8ToString(base64Ptr));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = UTF8ToString(namePtr);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 });

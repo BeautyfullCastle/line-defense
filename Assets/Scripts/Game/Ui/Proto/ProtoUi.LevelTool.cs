@@ -26,7 +26,7 @@ namespace LineDefense.View.Ui.Proto
         private BalanceTuner _tuner;
         private RectTransform _gameRoot, _tool, _toolList, _toolBody, _toolMetrics;
         private ScrollRect _toolScroll;
-        private Text _toolStatus, _toolPending, _toolMetricTitle;
+        private Text _toolStatus, _toolPending, _toolMetricTitle, _toolReviewText;
         private Image _toolPendingBox;
         private readonly Text[] _metricLabels = new Text[3], _metricValues = new Text[3], _metricBases = new Text[3];
         private readonly Image[] _toolTabImages = new Image[6];
@@ -164,9 +164,11 @@ namespace LineDefense.View.Ui.Proto
 
             _toolPendingBox = _kit.Box(bottom, 10f, 80f, ToolWidth - 20f, 26f, ProtoKit.AmberPale, 6);
             _toolPending = _kit.Label(_toolPendingBox.transform, 10f, 0f, 380f, 26f, string.Empty, 11, ProtoKit.Dark, TextAnchor.MiddleLeft, true);
-            _kit.TextButton(bottom, 10f, 112f, 196f, 34f, "전부 되돌리기", 12, ProtoKit.Soft, ProtoKit.Dark, () => _tuner?.ResetAll(), "ToolRevert");
-            _kit.TextButton(bottom, 214f, 112f, 196f, 34f, "새 게임", 12, ProtoKit.Dark, ProtoKit.Paper, () => OnNewGame?.Invoke(), "ToolNewGame");
-            _kit.Label(bottom, 10f, 149f, ToolWidth - 20f, 20f, "바꾼 값은 저장되지 않습니다. 게임을 끄거나 시트를 불러오면 사라집니다.", 11, ProtoKit.Muted, TextAnchor.MiddleCenter);
+            _kit.TextButton(bottom, 10f, 112f, 112f, 34f, "전부 되돌리기", 12, ProtoKit.Soft, ProtoKit.Dark, () => _tuner?.ResetAll(), "ToolRevert");
+            _kit.TextButton(bottom, 128f, 112f, 96f, 34f, "새 게임", 12, ProtoKit.Soft, ProtoKit.Dark, () => OnNewGame?.Invoke(), "ToolNewGame");
+            var review = _kit.TextButton(bottom, 230f, 112f, 180f, 34f, "검토·저장", 13, ProtoKit.Dark, ProtoKit.Paper, OpenReview, "ToolReview");
+            _toolReviewText = review.GetComponentInChildren<Text>();
+            _kit.Label(bottom, 10f, 149f, ToolWidth - 20f, 20f, "저장하거나 내보내지 않은 값은 게임을 끄면 사라집니다.", 11, ProtoKit.Muted, TextAnchor.MiddleCenter);
         }
 
         private void RefreshLevelTool()
@@ -183,6 +185,7 @@ namespace LineDefense.View.Ui.Proto
 
             int changed = _tuner.ChangedCount;
             SetText(_toolStatus, changed > 0 ? $"시험값 {changed}개" : "기준값 그대로");
+            SetText(_toolReviewText, changed > 0 ? $"변경 {changed}개 검토·저장" : "검토·저장");
             int pending = _tuner.PendingCount;
             SetActive(_toolPendingBox, pending > 0);
             SetText(_toolPending, $"새 게임부터 적용되는 값 {pending}개가 대기 중입니다.");

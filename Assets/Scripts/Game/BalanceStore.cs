@@ -42,6 +42,27 @@ namespace LineDefense.View
             return balance;
         }
 
+        /// <summary>지금 값의 바탕인 xlsx입니다. 불러온 시트가 있으면 그것이고, 없으면 기본 시트입니다. 읽지 못하면 null입니다.</summary>
+        public static byte[] ActiveSheet(out string sourceName)
+        {
+            if (ImportedName != null)
+            {
+                sourceName = ImportedName;
+                try
+                {
+                    return Convert.FromBase64String(PlayerPrefs.GetString(PrefSheet, string.Empty));
+                }
+                catch (FormatException)
+                {
+                    return null;
+                }
+            }
+
+            sourceName = "기본 시트";
+            var asset = Content.Load<TextAsset>(DefaultSheet);
+            return asset == null ? null : asset.bytes;
+        }
+
         /// <summary>
         /// xlsx를 읽어 기본 시트 위에 적용하고 저장합니다. diff는 기본 시트 대비 바뀐 값입니다.
         /// 읽지 못하면 false와 이유를 반환하고 저장된 시트는 그대로 둡니다.

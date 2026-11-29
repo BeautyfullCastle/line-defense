@@ -82,6 +82,54 @@ namespace LineDefense.Core
             }
         }
 
+        /// <summary>바꾼 항목입니다. 레벨툴 목록과 같은 순서입니다.</summary>
+        public List<TuningField> ChangedFields()
+        {
+            var fields = new List<TuningField>();
+            foreach (var field in TuningCatalog.All)
+            {
+                if (IsChanged(field.Key))
+                {
+                    fields.Add(field);
+                }
+            }
+
+            return fields;
+        }
+
+        /// <summary>
+        /// 저장해 둔 안을 불러옵니다. 지금 바꾼 값은 버리고 안의 값만 적용합니다.
+        /// 반환값은 지금은 없는 상수라 건너뛴 수입니다.
+        /// </summary>
+        public int ApplyPreset(IEnumerable<KeyValuePair<string, float>> values)
+        {
+            ResetAll();
+            int skipped = 0;
+            foreach (var pair in values)
+            {
+                if (!Set(pair.Key, pair.Value))
+                {
+                    skipped++;
+                }
+            }
+
+            return skipped;
+        }
+
+        /// <summary>기본 시트에 반영한 값을 기준값으로 삼습니다. 게임에 들어간 값은 바뀌지 않습니다.</summary>
+        public void AcceptAsBaseline(IEnumerable<string> keys)
+        {
+            foreach (string key in keys)
+            {
+                if (_edits.TryGetValue(key, out float value))
+                {
+                    _baseline.TrySet(key, value);
+                    _edits.Remove(key);
+                    Revision++;
+                }
+            }
+        }
+
         /// <summary>대기 중인 값까지 모두 넣고 새 게임을 시작합니다.</summary>
         public void StartNewGame()
         {

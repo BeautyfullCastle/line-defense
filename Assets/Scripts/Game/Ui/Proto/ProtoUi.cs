@@ -95,6 +95,7 @@ namespace LineDefense.View.Ui.Proto
             BuildPopups();
             RememberFittedAreas();
             BuildLevelTool();
+            BuildReview();
         }
 
         /// <summary>매 프레임 게임 상태를 화면에 반영합니다.</summary>
@@ -111,6 +112,7 @@ namespace LineDefense.View.Ui.Proto
             RefreshNotice(Time.unscaledDeltaTime);
             RefreshPopups();
             RefreshLevelTool();
+            RefreshReview();
         }
 
         private void NotReady() => ShowNotice(NotReadyText);

@@ -26,7 +26,7 @@ namespace LineDefense.Core
     /// "보급 선택지" 시트에서 ID, 값, 등장 가중치, 최대 선택 횟수, 첫 등장 웨이브를 읽습니다.
     /// 머리글 이름으로 열을 찾으므로 열 순서가 바뀌어도 됩니다.
     /// </summary>
-    public static class BalanceSheet
+    public static partial class BalanceSheet
     {
 
         /// <summary>보급 선택지를 읽는 시트 이름입니다. 없으면 보급 선택지는 코드 기본 표를 씁니다.</summary>

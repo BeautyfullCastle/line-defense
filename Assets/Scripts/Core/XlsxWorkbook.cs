@@ -43,22 +43,50 @@ namespace LineDefense.Core
         /// <summary>이름이 같은 시트의 행(열 문자 → 셀 문자열)입니다. 없으면 firstIfMissing일 때 첫 시트, 아니면 null입니다.</summary>
         public List<Dictionary<string, string>> Rows(string name, bool firstIfMissing)
         {
-            string path = null;
-            foreach (var sheet in _sheets)
-            {
-                if (sheet.Name == name)
-                {
-                    path = sheet.Path;
-                    break;
-                }
-            }
-
+            string path = SheetPath(name);
             if (path == null && firstIfMissing && _sheets.Count > 0)
             {
                 path = _sheets[0].Path;
             }
 
             return path == null ? null : ReadRows(path);
+        }
+
+        /// <summary>이름이 같은 시트의 압축 파일 안 경로입니다. 없으면 null입니다.</summary>
+        public string SheetPath(string name)
+        {
+            foreach (var sheet in _sheets)
+            {
+                if (sheet.Name == name)
+                {
+                    return sheet.Path;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>시트의 XML과, <see cref="Rows"/>와 같은 순서의 행·셀 요소입니다. 셀을 고쳐 쓸 때 씁니다.</summary>
+        public (XmlDocument Document, List<Dictionary<string, XmlElement>> Cells) Elements(string path)
+        {
+            var document = Load(_archive.GetEntry(path));
+            var namespaces = Names(document);
+            var rows = new List<Dictionary<string, XmlElement>>();
+            foreach (XmlNode row in document.SelectNodes("//m:sheetData/m:row", namespaces))
+            {
+                var cells = new Dictionary<string, XmlElement>();
+                foreach (XmlNode cellNode in row.SelectNodes("m:c", namespaces))
+                {
+                    if (cellNode is XmlElement cell)
+                    {
+                        cells[Column(cell.GetAttribute("r"))] = cell;
+                    }
+                }
+
+                rows.Add(cells);
+            }
+
+            return (document, rows);
         }
 
         private List<Dictionary<string, string>> ReadRows(string path)
