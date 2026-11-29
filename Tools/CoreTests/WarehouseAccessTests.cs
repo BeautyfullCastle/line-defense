@@ -34,7 +34,9 @@ namespace CoreTests
             Assert.Equal(game.CartDwell(line) * .5f, game.DwellAt(line, warehouse), 4);
             Assert.Equal(game.CartDwell(line), game.DwellAt(line, stable), 4);
 
-            // 실제로 창고에 닿은 마차의 정차 시간도 절반
+            // 실제로 창고에 짐을 내린 마차의 정차 시간도 절반
+            warehouse.Food = 1;
+            cart.Food = 2;
             float dwell = 0f;
             for (int step = 0; step < 400 && dwell == 0f; step++)
             {

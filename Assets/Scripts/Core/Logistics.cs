@@ -280,7 +280,7 @@ namespace LineDefense.Core
             return moved;
         }
 
-        private void ArriveWarehouse(Line line, Cart cart, Node here)
+        private int ArriveWarehouse(Line line, Cart cart, Node here)
         {
             ReleasePlan(cart, -1);                                // 1. 남아 있던 예약 해제
             var segment = SegmentFrom(line, cart, here.Id);              // 2. 구간 파악
@@ -341,9 +341,11 @@ namespace LineDefense.Core
             {
                 Bark("whfull", LineTexts.One("aide", "창고에 더 내려놓을 자리가 없습니다. 실어 갈 노선을 잇거나 창고의 적재 수량을 올려 주십시오."), 40f);
             }
+
+            return moved;
         }
 
-        private void ArriveFort(Line line, Cart cart, Node fort)
+        private int ArriveFort(Line line, Cart cart, Node fort)
         {
             int deliveredTotal = 0;
             // 1. 이 요새에 예약해 둔 몫을 내림 (빈 칸, 적재량 한도 안에서). 예약은 내린 양과 상관없이 푼다
@@ -411,42 +413,50 @@ namespace LineDefense.Core
                 fort.Pulse = .5f;
                 Delivered += deliveredTotal;
             }
+
+            return deliveredTotal;
         }
 
-        private void Serve(Line line, Cart cart, Node node)
+        // 정거장에서 일을 보고 싣거나 내린 개수를 돌려줌
+        private int Serve(Line line, Cart cart, Node node)
         {
             if (node.Type == NodeType.Fort)
             {
-                ArriveFort(line, cart, node);
+                return ArriveFort(line, cart, node);
             }
-            else if (node.Type == NodeType.Warehouse)
-            {
-                ArriveWarehouse(line, cart, node);
-            }
-            else if (IsProducer(node))
-            {
-                // 노선에 요새나 창고가 있을 때만, 경로를 보고 정한 몫까지 싣는다
-                bool hasFortOrWarehouse = false;
-                foreach (int id in line.Nodes)
-                {
-                    var nodeType = NodeById(id).Type;
-                    if (nodeType == NodeType.Fort || nodeType == NodeType.Warehouse)
-                    {
-                        hasFortOrWarehouse = true;
-                        break;
-                    }
-                }
-                if (!hasFortOrWarehouse)
-                {
-                    return;
-                }
 
-                var resource = ProductOf(node);
-                int target = CartTargets(line, cart, node)[(int)resource];
-                int take = Math.Max(0, Math.Min(Math.Min(target - cart.Get(resource), CartRoom(cart)), node.Stock));
-                node.Stock -= take;
-                cart.Add(resource, take);
+            if (node.Type == NodeType.Warehouse)
+            {
+                return ArriveWarehouse(line, cart, node);
             }
+
+            return IsProducer(node) ? LoadFromProducer(line, cart, node) : 0;
+        }
+
+        private int LoadFromProducer(Line line, Cart cart, Node node)
+        {
+            // 노선에 요새나 창고가 있을 때만, 경로를 보고 정한 몫까지 싣는다
+            bool hasFortOrWarehouse = false;
+            foreach (int id in line.Nodes)
+            {
+                var nodeType = NodeById(id).Type;
+                if (nodeType == NodeType.Fort || nodeType == NodeType.Warehouse)
+                {
+                    hasFortOrWarehouse = true;
+                    break;
+                }
+            }
+            if (!hasFortOrWarehouse)
+            {
+                return 0;
+            }
+
+            var resource = ProductOf(node);
+            int target = CartTargets(line, cart, node)[(int)resource];
+            int take = Math.Max(0, Math.Min(Math.Min(target - cart.Get(resource), CartRoom(cart)), node.Stock));
+            node.Stock -= take;
+            cart.Add(resource, take);
+            return take;
         }
 
         /// <summary>마차의 현재 위치와 방향에서 다음 창고 전까지 지날 요새들입니다. 현재 위치는 제외하고 만나는 순서대로입니다.</summary>
@@ -524,8 +534,9 @@ namespace LineDefense.Core
                     move -= distance;
                     if (targetPoint.NodeId >= 0)
                     {
-                        Serve(line, cart, NodeById(targetPoint.NodeId));
-                        cart.Dwell = DwellAt(line, NodeById(targetPoint.NodeId));
+                        // 싣거나 내린 것이 있을 때만 멈추고, 없으면 그대로 지나감
+                        var stop = NodeById(targetPoint.NodeId);
+                        cart.Dwell = Serve(line, cart, stop) > 0 ? DwellAt(line, stop) : 0f;
                     }
                     int nextIndex = cart.PointIndex + cart.Direction;
                     if (line.Loop)
