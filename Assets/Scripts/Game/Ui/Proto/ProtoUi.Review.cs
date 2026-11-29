@@ -195,11 +195,11 @@ namespace LineDefense.View.Ui.Proto
                 _kit.Label(row, 72f, 17f, 320f, 15f, field.Key, 11, ProtoKit.Muted, TextAnchor.MiddleLeft);
 
                 float before = _tuner.Baseline(field.Key), after = _tuner.Value(field.Key);
-                _kit.Label(row, 406f, 0f, 100f, ReviewRowHeight, Exact(before), 13, ProtoKit.Dark, TextAnchor.MiddleLeft);
+                _kit.Label(row, 406f, 0f, 100f, ReviewRowHeight, ToolValue(field, before), 13, ProtoKit.Dark, TextAnchor.MiddleLeft);
                 var value = _kit.Box(row, 510f, 4f, 100f, 26f, ProtoKit.AmberPale, 5);
-                _kit.Label(value.transform, 6f, 0f, 90f, 26f, Exact(after), 13, ProtoKit.Dark, TextAnchor.MiddleLeft, true);
-                // 기준이 0이면 비율을 낼 수 없음
-                string change = before == 0f ? "—" : ((after - before) / Mathf.Abs(before) * 100f).ToString("+0.#;-0.#;0") + "%";
+                _kit.Label(value.transform, 6f, 0f, 90f, 26f, ToolValue(field, after), 13, ProtoKit.Dark, TextAnchor.MiddleLeft, true);
+                // 기준이 0이거나 침투로 종류처럼 크기 비교가 아닌 값은 비율을 내지 않음
+                string change = before == 0f || field.Group == PortalOrderGroup ? "—" :((after - before) / Mathf.Abs(before) * 100f).ToString("+0.#;-0.#;0") + "%";
                 _kit.Label(row, 636f, 0f, 100f, ReviewRowHeight, change, 12, ProtoKit.Dark, TextAnchor.MiddleLeft);
                 BuildTimingBadge(row, 756f, field.Timing);
                 _kit.Box(row, 0f, ReviewRowHeight - 1f, 952f, 1f, ProtoKit.Soft);

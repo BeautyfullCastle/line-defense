@@ -15,7 +15,7 @@ namespace LineDefense.View
         [SerializeField] private SpriteRenderer _body, _mouth, _fresh;
         [SerializeField] private SpriteRenderer[] _arrows;
 
-        public void Sync(Route route, float t, bool countdown)
+        public void Sync(Route route, Color color, float t, bool countdown)
         {
             float degrees = -route.Angle * Mathf.Rad2Deg;
             transform.localPosition = new Vector3(0f, -Game.WallRadius, 0f);
@@ -23,7 +23,7 @@ namespace LineDefense.View
             // 굴 그림은 회전하지 않음
             _denRoot.localPosition = new Vector3(Game.WallRadius + Game.DenDistance + 14f, 0f, 0f);
             _denRoot.rotation = Quaternion.identity;
-            _body.color = Palette.Monster;
+            _body.color = color;
             _mouth.color = Palette.Outside;
 
             float fresh = Mathf.Max(0f, 1f - (t - route.Born) / 6f);

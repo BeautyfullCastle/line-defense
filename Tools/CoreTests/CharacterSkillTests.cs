@@ -101,7 +101,7 @@ namespace CoreTests
 
             Assert.Empty(game.Monsters);
             Assert.Equal(1, game.Kills);
-            Assert.Equal(game.Balance.GOLD_PER_KILL, game.Gold);
+            Assert.Equal(game.Balance.MOB_A_GOLD, game.Gold);
         }
 
         [Fact]

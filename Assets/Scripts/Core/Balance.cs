@@ -24,7 +24,7 @@ namespace LineDefense.Core
     /// 밸런스 시트의 코드 상수 모음입니다. 필드 이름은 시트의 "코드 상수" 열과 같습니다.
     /// 실제 값은 기본 시트(Assets/Game/Contents/Balance/BalanceSheet.bytes)에서 읽고, 여기 값은 시트를 못 읽거나 시트에 없는 상수에 씁니다.
     /// </summary>
-    public sealed class Balance
+    public sealed partial class Balance
     {
         // 시작 상태
         public float START_STABLE = 2f, START_FORT = 2f, START_WAREHOUSE = 1f, START_GOLD = 0f;
@@ -42,8 +42,6 @@ namespace LineDefense.Core
         // 성벽
         public float WALL_HP = 100f, WALL_UP = 20f, WALL_REPAIR = 40f;
         // 몬스터
-        public float MON_BASE = 3f, MON_GROW = 2f, HP_BASE = 200f, HP_GROW = 50f;
-        public float SPD_BASE = 16f, SPD_GROW = .9f, MON_SPD_RND = 5f, MON_ATK = .9f;
         public float SPAWN_GAP = .9f, SPAWN_GAP_STEP = .08f, SPAWN_GAP_MIN = .35f;
         // 위협 수준
         public float THREAT_START = .4f, THREAT_GROW = .2f;
@@ -51,8 +49,6 @@ namespace LineDefense.Core
         // 캐릭터 스킬: 기사단장 "기사단 출격". CD 재사용 대기(초), DURATION 전투 시간(초), RADIUS 출격 범위, REACH 닿는 거리
         public float KNIGHT_CD = 30f, KNIGHT_DURATION = 5f, KNIGHT_RADIUS = 90f, KNIGHT_COUNT = 5f;
         public float KNIGHT_DAMAGE = 60f, KNIGHT_ATK_EVERY = .5f, KNIGHT_SPEED = 120f, KNIGHT_REACH = 16f;
-        // 골드
-        public float GOLD_PER_KILL = 2f;
         // 건물별 업그레이드. STEP 레벨당 변화, MAX 기본 최대 레벨, COST 1레벨 비용, COSTUP 레벨당 비용 증가, SIDE 부가 레벨당 변화
         public float STB_CAP_STEP = 1f, STB_CAP_MAX = 8f, STB_CAP_COST = 18f, STB_CAP_COSTUP = 2f;
         public float STB_SPEED_STEP = .25f, STB_SPEED_MAX = 4f, STB_SPEED_COST = 20f, STB_SPEED_COSTUP = 20f;
@@ -76,7 +72,10 @@ namespace LineDefense.Core
         private static readonly HashSet<string> s_intKeys = new HashSet<string>
         {
             "CART_BASE_CAP", "LINE_START_CARTS", "SHOTS_PER_WEAPON", "FORT_CAP", "FORT_START_FOOD", "FORT_START_WEAPON",
-            "PROD_CAP", "WH_BASE_CAP", "WH_BASE_LINES", "WH_MIN_TRANSFER", "MON_BASE", "ROUTE_EVERY", "ROUTE_MAX", "EXPAND_EVERY",
+            "PROD_CAP", "WH_BASE_CAP", "WH_BASE_LINES", "WH_MIN_TRANSFER", "MOB_A_COUNT", "MOB_B_COUNT", "MOB_C_COUNT",
+            "PORTAL_1_TYPE", "PORTAL_2_TYPE", "PORTAL_3_TYPE", "PORTAL_4_TYPE", "PORTAL_5_TYPE",
+            "PORTAL_6_TYPE", "PORTAL_7_TYPE", "PORTAL_8_TYPE", "PORTAL_9_TYPE", "PORTAL_10_TYPE",
+            "ROUTE_EVERY", "ROUTE_MAX", "EXPAND_EVERY",
             "START_STABLE", "START_FORT", "START_WAREHOUSE", "START_GOLD",
             "STB_CAP_STEP", "STB_CAP_MAX", "STB_SPEED_MAX", "STB_DWELL_MAX", "WH_CAP_STEP", "WH_CAP_MAX", "WH_LINES_STEP", "WH_LINES_MAX",
             "FORT_ATK_UP_MAX", "FORT_SPD_UP_MAX", "KNIGHT_COUNT",

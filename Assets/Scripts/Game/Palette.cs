@@ -17,6 +17,11 @@ namespace LineDefense.View
         public static readonly Color Food = FromHex(0xDE9A12);
         public static readonly Color Weapon = FromHex(0x56677A);
         public static readonly Color Monster = FromHex(0x3B2D44);
+        // 침투로 종류 A, B, C의 몬스터와 굴 색
+        private static readonly Color[] s_portalColors = { Monster, FromHex(0x0E7C72), FromHex(0x8A4B1F) };
+
+        /// <summary>침투로 종류(0부터)의 색입니다.</summary>
+        public static Color PortalColor(int type) => s_portalColors[Mathf.Clamp(type, 0, s_portalColors.Length - 1)];
         public static readonly Color Danger = FromHex(0xD23E2C);
         public static readonly Color Grid = new Color(0.137f, 0.149f, 0.122f, 0.05f);
         public static readonly Color SpeakerGeneral = FromHex(0x2F4F86);

@@ -26,6 +26,8 @@ namespace LineDefense.Core
         public string Unit;
         public string Section;
         public TuningTab Tab;
+        /// <summary>탭 안의 묶음입니다. 몬스터 탭에서 0은 공통, 1부터 <see cref="PortalTypes.Count"/>까지는 종류별, 그다음은 침투로 순번입니다.</summary>
+        public int Group;
         public ApplyTiming Timing;
         /// <summary>+, - 버튼 한 번에 바뀌는 양입니다.</summary>
         public float Step;
@@ -36,6 +38,9 @@ namespace LineDefense.Core
     /// <summary>레벨툴의 항목 목록입니다. Balance의 모든 상수가 여기에 한 번씩 있어야 합니다.</summary>
     public static class TuningCatalog
     {
+        /// <summary>침투로 순번별 종류가 들어 있는 묶음 번호입니다.</summary>
+        public const int PortalOrderGroup = PortalTypes.Count + 1;
+
         public static readonly IReadOnlyList<TuningField> All = Build();
 
         private static readonly Dictionary<string, TuningField> s_byKey = Index(All);
@@ -59,6 +64,7 @@ namespace LineDefense.Core
             var list = new List<TuningField>();
             var tab = TuningTab.Skill;
             string section = string.Empty;
+            int group = 0;
             void Begin(TuningTab target, string title)
             {
                 tab = target;
@@ -66,7 +72,7 @@ namespace LineDefense.Core
             }
 
             void Add(string key, string name, string unit, float step, float min, float max, ApplyTiming timing) =>
-                list.Add(new TuningField { Key = key, Name = name, Unit = unit, Section = section, Tab = tab, Timing = timing, Step = step, Min = min, Max = max });
+                list.Add(new TuningField { Key = key, Name = name, Unit = unit, Section = section, Tab = tab, Group = group, Timing = timing, Step = step, Min = min, Max = max });
 
             // 업그레이드 표 한 줄은 상수 4개(부가 변화가 있으면 5개)
             void Upgrade(string id, string name, float step, string sideName = null)
@@ -130,16 +136,33 @@ namespace LineDefense.Core
             Upgrade("WH_CAP", "적재 수량", 1f);
             Upgrade("WH_LINES", "연결 노선", 1f);
 
-            Begin(TuningTab.Monster, "수와 체력");
-            Add("MON_BASE", "1웨이브 몬스터 수", "마리", 1f, 0f, 500f, Next);
-            Add("MON_GROW", "웨이브당 증가", "마리", .5f, 0f, 100f, Next);
-            Add("HP_BASE", "기본 체력", "체력", 10f, 1f, 100000f, Next);
-            Add("HP_GROW", "웨이브당 체력", "체력", 5f, 0f, 100000f, Next);
-            Begin(TuningTab.Monster, "속도와 공격");
-            Add("SPD_BASE", "기본 속도", "/초", 1f, 1f, 500f, Next);
-            Add("SPD_GROW", "웨이브당 속도", "/초", .1f, 0f, 50f, Next);
-            Add("MON_SPD_RND", "속도 무작위 폭", "/초", 1f, 0f, 200f, Next);
-            Add("MON_ATK", "성벽 공격력", "/초", .1f, 0f, 1000f, Now);
+            // 몬스터 탭은 항목이 많아 묶음(Group)으로 나눠 보여 줌
+            for (int type = 0; type < PortalTypes.Count; type++)
+            {
+                string letter = PortalTypes.Letter(type), prefix = "MOB_" + letter + "_";
+                group = type + 1;
+                Begin(TuningTab.Monster, letter + " 수량과 체력");
+                Add(prefix + "COUNT", letter + " 시작 수량", "마리", 1f, 0f, 500f, Next);
+                Add(prefix + "COUNT_GROW", letter + " 웨이브당 수량", "마리", .5f, 0f, 100f, Next);
+                Add(prefix + "HP", letter + " 기본 체력", "체력", 10f, 1f, 100000f, Next);
+                Add(prefix + "HP_GROW", letter + " 웨이브당 체력", "체력", 5f, 0f, 100000f, Next);
+                Begin(TuningTab.Monster, letter + " 속도와 공격");
+                Add(prefix + "SPD", letter + " 기본 속도", "/초", 1f, 1f, 500f, Next);
+                Add(prefix + "SPD_GROW", letter + " 웨이브당 속도", "/초", .1f, 0f, 50f, Next);
+                Add(prefix + "SPD_RND", letter + " 속도 무작위 폭", "/초", 1f, 0f, 200f, Next);
+                Add(prefix + "ATK", letter + " 성벽 공격력", "/초", .1f, 0f, 1000f, Now);
+                Add(prefix + "GOLD", letter + " 처치 골드", "G", 1f, 0f, 10000f, Now);
+                Add(prefix + "SIZE", letter + " 몸 크기", "배", .05f, .3f, 3f, Next);
+            }
+
+            group = PortalOrderGroup;
+            Begin(TuningTab.Monster, "침투로 순번별 종류");
+            for (int slot = 0; slot < PortalTypes.SlotCount; slot++)
+            {
+                Add(PortalTypes.SlotKey(slot), (slot + 1) + "번 침투로 종류", "", 1f, 1f, PortalTypes.Count, Next);
+            }
+
+            group = 0;
             Begin(TuningTab.Monster, "등장 간격");
             Add("SPAWN_GAP", "등장 간격", "초", .05f, .05f, 30f, Next);
             Add("SPAWN_GAP_STEP", "침투로당 단축", "초", .01f, 0f, 5f, Next);
@@ -148,7 +171,7 @@ namespace LineDefense.Core
             Add("FIRST_WAVE", "첫 침공까지", "초", 2f, 0f, 3600f, Restart);
             Add("BETWEEN", "침공 사이 간격", "초", 2f, 0f, 3600f, Next);
             Add("ROUTE_EVERY", "침투로 추가 주기", "웨이브", 1f, 1f, 100f, Next);
-            Add("ROUTE_MAX", "최대 침투로", "개", 1f, 1f, 20f, Next);
+            Add("ROUTE_MAX", "최대 침투로", "개", 1f, 1f, PortalTypes.SlotCount, Next);
             Add("EXPAND_EVERY", "개척 주기", "웨이브", 1f, 1f, 100f, Next);
             Begin(TuningTab.Monster, "위협 수준");
             Add("THREAT_START", "새 침투로 위협", "비율", .05f, .05f, 1f, Next);
@@ -159,7 +182,6 @@ namespace LineDefense.Core
             Add("THREAT_SPD_B", "속도 배율 위협분", "배", .05f, 0f, 5f, Next);
 
             Begin(TuningTab.Economy, "골드와 보급");
-            Add("GOLD_PER_KILL", "처치 골드", "G", 1f, 0f, 10000f, Now);
             Add("SUPPLY_FIRST", "첫 보급까지", "초", 5f, 5f, 3600f, Restart);
             Add("SUPPLY_EVERY", "보급 주기", "초", 5f, 5f, 3600f, Next);
             Begin(TuningTab.Economy, "성벽");

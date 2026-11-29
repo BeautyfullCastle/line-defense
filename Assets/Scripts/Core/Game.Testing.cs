@@ -54,7 +54,7 @@ namespace LineDefense.Core
             for (int i = 0; i < count; i++)
             {
                 var route = Routes[i % Routes.Count];
-                SpawnMonster(route.Angle, RouteThreatForDisplay(route), Math.Max(1, Wave));
+                SpawnMonster(route.Angle, RouteThreatForDisplay(route), RouteType(Routes.IndexOf(route)), Math.Max(1, Wave));
             }
 
             _spawnTimer = spawnTimer;

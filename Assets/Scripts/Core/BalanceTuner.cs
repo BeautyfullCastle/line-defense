@@ -191,16 +191,18 @@ namespace LineDefense.Core
     /// <summary>바꾼 값의 영향을 가늠하는 이론값입니다. 이동, 대상 부족, 보급 지연은 넣지 않습니다.</summary>
     public static class TuningMetrics
     {
-        /// <summary>분류별 계산값 3개와 제목입니다. wave는 몬스터와 경제 미리보기에 쓸 웨이브입니다.</summary>
-        public static string Build(TuningTab tab, BalanceTuner tuner, int wave, List<TuningMetric> into)
+        /// <summary>분류별 계산값 3개와 제목입니다. wave는 몬스터와 경제 미리보기에 쓸 웨이브, mobType은 미리 볼 몬스터 종류입니다.</summary>
+        public static string Build(TuningTab tab, BalanceTuner tuner, int wave, List<TuningMetric> into, int mobType = 0)
         {
             into.Clear();
             wave = Math.Max(1, wave);
             void Add(string label, Func<Func<string, float>, float> formula) =>
                 into.Add(new TuningMetric(label, formula(tuner.Value), formula(tuner.Baseline)));
 
-            float Count(Func<string, float> v) => v("MON_BASE") + v("MON_GROW") * (wave - 1);
-            float Health(Func<string, float> v) => v("HP_BASE") + MathF.Floor(v("HP_GROW") * (wave - 1));
+            // 1웨이브부터 열려 있던 침투로 한 곳을 기준으로 함
+            string mob = "MOB_" + PortalTypes.Letter(mobType) + "_";
+            float Count(Func<string, float> v) => v(mob + "COUNT") + v(mob + "COUNT_GROW") * (wave - 1);
+            float Health(Func<string, float> v) => v(mob + "HP") + MathF.Floor(v(mob + "HP_GROW") * (wave - 1));
 
             switch (tab)
             {
@@ -223,12 +225,12 @@ namespace LineDefense.Core
                     Add("몬스터 수", Count);
                     Add("몬스터 체력", Health);
                     Add("총 체력", v => Count(v) * Health(v));
-                    return wave + "웨이브 미리보기 (위협도 배율과 침투로 배분 전)";
+                    return $"{wave}웨이브 미리보기 ({PortalTypes.Letter(mobType)} 침투로 1곳, 1웨이브부터 열림, 위협 100%)";
                 default:
-                    Add("처치 골드 합", v => Count(v) * v("GOLD_PER_KILL"));
+                    Add("처치 골드 합", v => Count(v) * v(mob + "GOLD"));
                     Add("10분간 보급 횟수", v => v("SUPPLY_FIRST") > 600f ? 0f : 1f + MathF.Floor(Ratio(600f - v("SUPPLY_FIRST"), v("SUPPLY_EVERY"))));
                     Add("시작 성벽 체력", v => v("WALL_HP"));
-                    return wave + "웨이브 미리보기";
+                    return $"{wave}웨이브 미리보기 (골드는 {PortalTypes.Letter(mobType)} 침투로 1곳 기준)";
             }
         }
 

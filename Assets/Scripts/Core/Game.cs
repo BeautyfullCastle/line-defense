@@ -57,7 +57,7 @@ namespace LineDefense.Core
         public bool CheatInvincible;
 
         private readonly Random _random;
-        private readonly Queue<(float Angle, float Threat)> _spawnQueue = new Queue<(float Angle, float Threat)>();
+        private readonly Queue<(float Angle, float Threat, int Type)> _spawnQueue = new Queue<(float Angle, float Threat, int Type)>();
         private readonly Dictionary<string, float> _barkTimes = new Dictionary<string, float>();
         private readonly Dictionary<string, int> _pickCounts = new Dictionary<string, int>();
         private float _spawnTimer;
@@ -201,6 +201,22 @@ namespace LineDefense.Core
             MathF.Max(Balance.THREAT_START, MathF.Min(1f, Balance.THREAT_START + Balance.THREAT_GROW * (wave - route.OpenedWave - 1)));
 
         public float RouteThreatForDisplay(Route route) => RouteThreat(route, Phase == Phase.Wave ? Wave : Wave + 1);
+
+        /// <summary>침투로 순번(0부터)의 종류(0부터)입니다. 순번별 종류 설정에서 읽습니다.</summary>
+        public int RouteType(int routeIndex) => Balance.PortalType(routeIndex);
+
+        /// <summary>
+        /// wave에 이 침투로에서 나올 몬스터 수입니다. 침투로가 처음 몬스터를 낸 웨이브부터 늘어나고 위협도를 곱합니다.
+        /// 곱하기 전 수량이 0보다 크면 적어도 1마리가 나옵니다.
+        /// </summary>
+        public int RouteMonsterCount(int routeIndex, int wave)
+        {
+            var route = Routes[routeIndex];
+            var stats = Balance.Monster(RouteType(routeIndex));
+            int age = Math.Max(0, wave - Math.Max(1, route.OpenedWave + 1));
+            float count = stats.Count + stats.CountGrow * age;
+            return count <= 0f ? 0 : Math.Max(1, RoundToInt(count * RouteThreat(route, wave)));
+        }
 
         // ---------- 새 게임 ----------
 

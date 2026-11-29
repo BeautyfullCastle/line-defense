@@ -15,6 +15,7 @@ namespace LineDefense.View.Ui.Proto
         private const int TestTab = 5;
 
         private static readonly string[] s_toolTabs = { "스킬", "요새", "운반", "몬스터", "경제", "테스트" };
+        private const int PortalOrderGroup = TuningCatalog.PortalOrderGroup;
 
         /// <summary>레벨툴의 "새 게임"입니다.</summary>
         public Action OnNewGame;
@@ -37,6 +38,8 @@ namespace LineDefense.View.Ui.Proto
         private RectTransform _detailRect;
         private Vector2 _detailPosition;
         private int _toolTab, _toolBuiltTab = -1, _testWave = 5;
+        // 몬스터 탭에서 보는 묶음. 0 공통, 1부터는 종류, PortalOrderGroup은 침투로 순번
+        private int _monsterGroup;
 
         public bool LevelToolOpen { get; private set; }
 
@@ -203,7 +206,8 @@ namespace LineDefense.View.Ui.Proto
 
             // 진행 중인 웨이브, 아니면 다음 웨이브를 미리 봄
             int wave = _game.Phase == Phase.Wave ? _game.Wave : _game.Wave + 1;
-            SetText(_toolMetricTitle, TuningMetrics.Build((TuningTab)_toolTab, _tuner, wave, _metrics));
+            int mobType = _toolTab == (int)TuningTab.Monster && _monsterGroup >= 1 && _monsterGroup <= PortalTypes.Count ? _monsterGroup - 1 : 0;
+            SetText(_toolMetricTitle, TuningMetrics.Build((TuningTab)_toolTab, _tuner, wave, _metrics, mobType));
             for (int i = 0; i < 3; i++)
             {
                 var metric = _metrics[i];
@@ -216,6 +220,12 @@ namespace LineDefense.View.Ui.Proto
 
         private static string Short(float value) => value.ToString("#,0.#", CultureInfo.InvariantCulture);
         private static string Exact(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+
+        // 침투로 순번의 값은 숫자 대신 종류 글자로 보여줌
+        private static string ToolValue(TuningField field, float value) =>
+            field.Group == PortalOrderGroup && field.Tab == TuningTab.Monster
+                ? PortalTypes.Letter(Mathf.Clamp(Mathf.RoundToInt(value) - 1, 0, PortalTypes.Count - 1))
+                : Exact(value);
 
         private void RebuildToolList()
         {
@@ -238,10 +248,17 @@ namespace LineDefense.View.Ui.Proto
         private float BuildValueRows(TuningTab tab)
         {
             float y = 4f;
+            int group = 0;
+            if (tab == TuningTab.Monster)
+            {
+                group = _monsterGroup;
+                y = BuildMonsterGroups(y);
+            }
+
             string section = null;
             foreach (var field in TuningCatalog.All)
             {
-                if (field.Tab != tab)
+                if (field.Tab != tab || field.Group != group)
                 {
                     continue;
                 }
@@ -253,11 +270,85 @@ namespace LineDefense.View.Ui.Proto
                     y += ToolSectionHeight;
                 }
 
-                BuildValueRow(field, y);
+                if (group == PortalOrderGroup)
+                {
+                    BuildPortalRow(field, y);
+                }
+                else
+                {
+                    BuildValueRow(field, y);
+                }
+
                 y += ToolRowHeight;
             }
 
             return y + 6f;
+        }
+
+        // 몬스터 탭 위쪽의 묶음 선택. 공통, 종류별, 침투로 순번
+        private float BuildMonsterGroups(float y)
+        {
+            int count = PortalOrderGroup + 1;
+            float width = (ToolWidth - 20f - (count - 1) * 4f) / count;
+            for (int i = 0; i < count; i++)
+            {
+                int group = i;
+                string text = i == 0 ? "공통" : i == PortalOrderGroup ? "순번" : _game.Balance.PortalTypeName(i - 1);
+                bool on = i == _monsterGroup;
+                _kit.TextButton(_toolList, 10f + i * (width + 4f), y, width, 28f, text, 11, on ? ProtoKit.Dark : Color.white, on ? ProtoKit.Paper : ProtoKit.Dark, () =>
+                {
+                    _monsterGroup = group;
+                    _toolBuiltTab = -1;
+                }, "MonsterGroup" + i, 6);
+            }
+
+            return y + 34f;
+        }
+
+        // 침투로 순번 한 줄. 숫자 대신 종류 이름을 눌러 고름
+        private void BuildPortalRow(TuningField field, float y)
+        {
+            int slot = 0;
+            while (slot < PortalTypes.SlotCount - 1 && PortalTypes.SlotKey(slot) != field.Key)
+            {
+                slot++;
+            }
+
+            var fill = _kit.Framed(_toolList, 10f, y, ToolWidth - 20f, ToolRowHeight - 4f, Color.white, ProtoKit.Edge, 7, 1f, "Row_" + field.Key);
+            var border = fill.transform.parent.GetComponent<Image>();
+            var row = fill.transform;
+            _kit.Label(row, 8f, 3f, 90f, 18f, (slot + 1) + "번 침투로", 12, ProtoKit.Dark, TextAnchor.MiddleLeft, true);
+            var detail = _kit.Label(row, 8f, 21f, 92f, 16f, string.Empty, 11, ProtoKit.Muted, TextAnchor.MiddleLeft);
+
+            var buttons = new Image[PortalTypes.Count];
+            var texts = new Text[PortalTypes.Count];
+            for (int type = 0; type < PortalTypes.Count; type++)
+            {
+                int value = type + 1;
+                var button = _kit.TextButton(row, 102f + type * 85f, 6f, 82f, 28f, _game.Balance.PortalTypeName(type), 11, ProtoKit.Soft, ProtoKit.Dark, () => _tuner.Set(field.Key, value), field.Key + "_" + value, 5);
+                buttons[type] = (Image)button.targetGraphic;
+                texts[type] = button.GetComponentInChildren<Text>();
+            }
+
+            var reset = _kit.TextButton(row, 359f, 6f, 32f, 28f, "복원", 11, ProtoKit.AmberSoft, ProtoKit.Dark, () => _tuner.Reset(field.Key), "Reset_" + field.Key, 5);
+
+            Bind(_toolBindings, () =>
+            {
+                bool changed = _tuner.IsChanged(field.Key);
+                fill.color = changed ? ProtoKit.AmberPale : Color.white;
+                border.color = changed ? ProtoKit.Amber : ProtoKit.Edge;
+                SetActive(reset, changed);
+                int selected = Mathf.RoundToInt(_tuner.Value(field.Key)) - 1;
+                for (int type = 0; type < buttons.Length; type++)
+                {
+                    buttons[type].color = type == selected ? Palette.PortalColor(type) : ProtoKit.Soft;
+                    texts[type].color = type == selected ? Color.white : ProtoKit.Dark;
+                }
+
+                // 최대 침투로 수를 넘는 순번은 게임에 나오지 않음
+                bool unused = slot >= Mathf.RoundToInt(_tuner.Value("ROUTE_MAX"));
+                SetText(detail, unused ? "최대 수 밖" : "기준 " + ToolValue(field, _tuner.Baseline(field.Key)));
+            });
         }
 
         private void BuildValueRow(TuningField field, float y)

@@ -199,7 +199,7 @@ namespace LineDefense.View.Ui
             Show(_fortGold.gameObject, hint);
             if (hint)
             {
-                y = PlaceText(_fortGold, $"몬스터 1마리 처치 = {HudView.FormatNumber(balance.GOLD_PER_KILL)}골드", y, inner, 8f);
+                y = PlaceText(_fortGold, $"{balance.PortalTypeName(0)} 몬스터 1마리 처치 = {HudView.FormatNumber(balance.MOB_A_GOLD)}골드", y, inner, 8f);
             }
 
             return y + Padding;

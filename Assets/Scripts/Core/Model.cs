@@ -135,6 +135,8 @@ namespace LineDefense.Core
     {
         public Vec2 Position;
         public float Hp, MaxHp, Speed, Size, Alpha, HitFlash, BobPhase;
+        /// <summary>나온 침투로의 종류(0부터)입니다.</summary>
+        public int Type;
         /// <summary>아직 WallHit으로 알리지 않은 성벽 피해 누적량입니다.</summary>
         public float WallAcc;
     }

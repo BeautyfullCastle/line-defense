@@ -176,7 +176,7 @@ namespace LineDefense.Core
                 {
                     if (!CheatInvincible)
                     {
-                        float damage = dt * Balance.MON_ATK;
+                        float damage = dt * Balance.Monster(monster.Type).Attack;
                         Wall -= damage;
                         // 피해가 1 쌓일 때마다 표시용으로 알림
                         monster.WallAcc += damage;
@@ -201,13 +201,11 @@ namespace LineDefense.Core
 
                 Emit(new GameEvent { Type = GameEventType.Burst, From = monster.Position });
                 // 골드는 표시 계층에서 동전이 HUD로 날아가 들어가게 함
-                Emit(new GameEvent { Type = GameEventType.Kill, From = monster.Position, Amount = MathF.Max(0f, Balance.GOLD_PER_KILL) });
+                float gold = MathF.Max(0f, Balance.Monster(monster.Type).Gold);
+                Emit(new GameEvent { Type = GameEventType.Kill, From = monster.Position, Amount = gold });
                 Monsters.RemoveAt(i);
                 Kills++;
-                if (Balance.GOLD_PER_KILL > 0f)
-                {
-                    Gold += Balance.GOLD_PER_KILL;
-                }
+                Gold += gold;
 
                 if (Gold >= UpgradeCost(UpgradeType.FortAttack, 0) && AnyFortUpgradable())
                 {
@@ -275,30 +273,26 @@ namespace LineDefense.Core
         {
             Wave++;
             Phase = Phase.Wave;
-            int total = RoundToInt(Balance.MON_BASE) + RoundToInt(Balance.MON_GROW * (Wave - 1));
-            // 침투로별 위협도에 비례해 몬스터 수를 배분함 (새 길은 적게, 약하게)
-            var weights = new float[Routes.Count];
+            // 침투로마다 종류에 따른 수량을 정하고, 침투로를 번갈아 가며 내보냄
             var counts = new int[Routes.Count];
-            float sum = 0f;
-            for (int i = 0; i < weights.Length; i++)
+            var threats = new float[Routes.Count];
+            var types = new int[Routes.Count];
+            for (int i = 0; i < counts.Length; i++)
             {
-                weights[i] = RouteThreat(Routes[i], Wave);
-                sum += weights[i];
-            }
-            for (int i = 0; i < weights.Length; i++)
-            {
-                counts[i] = Math.Max(1, RoundToInt(total * weights[i] / sum));
+                counts[i] = RouteMonsterCount(i, Wave);
+                threats[i] = RouteThreat(Routes[i], Wave);
+                types[i] = RouteType(i);
             }
 
             _spawnQueue.Clear();
             for (int i = 0, more = 1; more == 1; i++)
             {
                 more = 0;
-                for (int j = 0; j < weights.Length; j++)
+                for (int j = 0; j < counts.Length; j++)
                 {
                     if (i < counts[j])
                     {
-                        _spawnQueue.Enqueue((Routes[j].Angle, weights[j]));
+                        _spawnQueue.Enqueue((Routes[j].Angle, threats[j], types[j]));
                         more = 1;
                     }
                 }
@@ -315,20 +309,22 @@ namespace LineDefense.Core
         {
             _spawnTimer = MathF.Max(Balance.SPAWN_GAP_MIN, Balance.SPAWN_GAP - Routes.Count * Balance.SPAWN_GAP_STEP);
             var entry = _spawnQueue.Dequeue();
-            SpawnMonster(entry.Angle, entry.Threat, Wave);
+            SpawnMonster(entry.Angle, entry.Threat, entry.Type, Wave);
         }
 
-        private void SpawnMonster(float routeAngle, float threat, int wave)
+        private void SpawnMonster(float routeAngle, float threat, int type, int wave)
         {
+            var stats = Balance.Monster(type);
             float angle = routeAngle + RandomRange(-.05f, .05f), radius = WallRadius + DenDistance + RandomRange(-5f, 15f);
-            int health = Math.Max(1, RoundToInt((Balance.HP_BASE + MathF.Floor(Balance.HP_GROW * (wave - 1))) * (Balance.THREAT_HP_A + Balance.THREAT_HP_B * threat)));
+            int health = Math.Max(1, RoundToInt((stats.Health + MathF.Floor(stats.HealthGrow * (wave - 1))) * (Balance.THREAT_HP_A + Balance.THREAT_HP_B * threat)));
             Monsters.Add(new Monster
             {
                 Position = new Vec2(MathF.Cos(angle) * radius, WallRadius + MathF.Sin(angle) * radius),
                 Hp = health,
                 MaxHp = health,
-                Speed = (Balance.SPD_BASE + wave * Balance.SPD_GROW + RandomRange(0f, Balance.MON_SPD_RND)) * (Balance.THREAT_SPD_A + Balance.THREAT_SPD_B * threat),
-                Size = .75f + .25f * threat,
+                Type = type,
+                Speed = (stats.Speed + wave * stats.SpeedGrow + RandomRange(0f, stats.SpeedRandom)) * (Balance.THREAT_SPD_A + Balance.THREAT_SPD_B * threat),
+                Size = (.75f + .25f * threat) * stats.Size,
                 Alpha = 0f,
                 HitFlash = 0f,
                 BobPhase = (float)_random.NextDouble() * 6f,

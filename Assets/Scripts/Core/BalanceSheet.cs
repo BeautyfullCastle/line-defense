@@ -14,6 +14,9 @@ namespace LineDefense.Core
         /// <summary>값 시트들의 코드 상수 → 값입니다.</summary>
         public Dictionary<string, float> Values;
 
+        /// <summary>이름처럼 글자를 담는 상수("_NAME"으로 끝남) → 글자입니다.</summary>
+        public readonly Dictionary<string, string> Names = new Dictionary<string, string>();
+
         /// <summary>"보급 선택지" 시트의 ID → 행입니다. 시트가 없거나 읽지 못하면 null입니다.</summary>
         public Dictionary<string, SupplyRow> Supply;
 
@@ -33,7 +36,7 @@ namespace LineDefense.Core
         public const string SupplySheetName = "보급 선택지";
 
         /// <summary>밸런스 값을 읽는 시트 이름입니다. 첫 시트는 반드시 있어야 합니다.</summary>
-        public static readonly string[] ValueSheetNames = { "공통", "마굿간·마차", "창고", "요새", "캐릭터" };
+        public static readonly string[] ValueSheetNames = { "공통", "마굿간·마차", "창고", "요새", "캐릭터", "포탈 구성", "몬스터 A", "몬스터 B", "몬스터 C" };
 
         private const string KeyHeader = "코드 상수", ValueHeader = "값";
         private const string StepHeader = "레벨당 변화", SideHeader = "부가 레벨당 변화", LevelHeader = "최대 레벨", CostHeader = "1레벨 비용", CostUpHeader = "레벨당 비용 증가";
@@ -106,6 +109,7 @@ namespace LineDefense.Core
         {
             var before = Supply.Build(balance.SupplyRows, out float growBefore);
             var result = balance.Apply(data.Values);
+            ApplyNames(balance, data);
             if (data.Supply != null)
             {
                 var merged = new Dictionary<string, SupplyRow>();
@@ -135,6 +139,21 @@ namespace LineDefense.Core
             return result;
         }
 
+        // 시트에 이름이 없는 종류는 지금 이름을 유지함
+        private static void ApplyNames(Balance balance, BalanceSheetData data)
+        {
+            var names = (string[])balance.MonsterNames.Clone();
+            for (int type = 0; type < PortalTypes.Count; type++)
+            {
+                if (data.Names.TryGetValue("MOB_" + PortalTypes.Letter(type) + "_NAME", out string name))
+                {
+                    names[type] = name;
+                }
+            }
+
+            balance.MonsterNames = names;
+        }
+
         // "코드 상수"·"값" 표를 읽고 읽은 개수를 돌려줌
         private static int ExtractValues(List<Dictionary<string, string>> rows, BalanceSheetData data)
         {
@@ -150,6 +169,16 @@ namespace LineDefense.Core
                 // 계산값 행은 코드 상수 칸이 비어 있어 건너뜀
                 if (!TryKey(rows[i], cols[KeyHeader], out string key))
                 {
+                    continue;
+                }
+
+                if (key.EndsWith("_NAME", StringComparison.Ordinal))
+                {
+                    if (rows[i].TryGetValue(cols[ValueHeader], out string name) && !data.Names.ContainsKey(key))
+                    {
+                        data.Names[key] = name;
+                    }
+
                     continue;
                 }
 

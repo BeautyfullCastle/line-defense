@@ -158,8 +158,9 @@ namespace LineDefense.View
             float span = Mathf.Asin(Mathf.Min(1f, visibleHalfWidth / WallRadius));
             float startAngle = -Mathf.PI * 0.5f - span, endAngle = -Mathf.PI * 0.5f + span;
 
-            foreach (var route in game.Routes)
+            for (int index = 0; index < game.Routes.Count; index++)
             {
+                var route = game.Routes[index];
                 float directionX = Mathf.Cos(route.Angle), directionY = Mathf.Sin(route.Angle);
                 float fresh = Mathf.Max(0f, 1f - (t - route.Born) / 6f);
                 _points.Clear();
@@ -169,8 +170,9 @@ namespace LineDefense.View
                 // 굴 그림은 DenView가 그림
                 float dx = directionX * (WallRadius + Game.DenDistance + 14f), dy = WallRadius + directionY * (WallRadius + Game.DenDistance + 14f);
                 float threat = game.RouteThreatForDisplay(route);
+                int type = game.RouteType(index);
                 string label = threat < 1f ? $"신규 · 위협 {Mathf.RoundToInt(threat * 100f)}%" : "위협 100%";
-                labels.Add(cameraFit, label, dx, dy - 20f, 12f, Palette.Danger, true);
+                labels.Add(cameraFit, game.Balance.PortalTypeName(type) + " · " + label, dx, dy - 20f, 12f, Palette.PortalColor(type), true);
             }
 
             // 피해를 받으면 성벽 전체가 잠깐 붉게 물듦

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LineDefense.View
 {
-    /// <summary>몬스터 그림입니다. 몸체는 위협 수준에 따라 크기가 바뀌고, 다친 몬스터는 체력 막대를 보입니다.</summary>
+    /// <summary>몬스터 그림입니다. 몸체 색은 종류를, 크기는 위협 수준과 종류의 몸 크기를 따르고, 다친 몬스터는 체력 막대를 보입니다.</summary>
     public sealed class MonsterView : MonoBehaviour
     {
         private const float HpBarWidth = 20f, HpBarHeight = 3f, SquareSide = 4f;
@@ -17,7 +17,7 @@ namespace LineDefense.View
             transform.localPosition = new Vector3(monster.Position.X, -(monster.Position.Y + Mathf.Sin(monster.BobPhase) * 1.5f), 0f);
             float bodyScale = monster.Size > 0f ? monster.Size : 1f;
             _body.transform.localScale = new Vector3(bodyScale, bodyScale, 1f);
-            _body.color = Palette.WithAlpha(monster.HitFlash > 0f ? Palette.Danger : Palette.Monster, monster.Alpha);
+            _body.color = Palette.WithAlpha(monster.HitFlash > 0f ? Palette.Danger : Palette.PortalColor(monster.Type), monster.Alpha);
             var eyeColor = Palette.WithAlpha(Palette.Ground, monster.Alpha);
             _leftEye.color = eyeColor;
             _rightEye.color = eyeColor;

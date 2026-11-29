@@ -204,7 +204,7 @@ namespace LineDefense.View
 
                 if (on)
                 {
-                    _dens[i].Sync(game.Routes[i], game.ElapsedTime, countdown);
+                    _dens[i].Sync(game.Routes[i], Palette.PortalColor(game.RouteType(i)), game.ElapsedTime, countdown);
                 }
             }
         }
