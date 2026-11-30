@@ -7,7 +7,10 @@ namespace LineDefense.Core
         public readonly float Count, CountGrow;
         public readonly float Health, HealthGrow, Speed, SpeedGrow, SpeedRandom, Attack, Gold, Size;
 
-        public MonsterStats(float count, float countGrow, float health, float healthGrow, float speed, float speedGrow, float speedRandom, float attack, float gold, float size)
+        /// <summary>이 종류가 나온 뒤 다음 몬스터가 나올 때까지 기다리는 시간(초)입니다. 침투로 수에 따른 단축 전 값입니다.</summary>
+        public readonly float SpawnGap;
+
+        public MonsterStats(float count, float countGrow, float health, float healthGrow, float speed, float speedGrow, float speedRandom, float attack, float gold, float size, float spawnGap)
         {
             Count = count;
             CountGrow = countGrow;
@@ -19,6 +22,7 @@ namespace LineDefense.Core
             Attack = attack;
             Gold = gold;
             Size = size;
+            SpawnGap = spawnGap;
         }
     }
 
@@ -45,13 +49,13 @@ namespace LineDefense.Core
 
         // 종류별 몬스터. A 일반
         public float MOB_A_COUNT = 3f, MOB_A_COUNT_GROW = 2f, MOB_A_HP = 200f, MOB_A_HP_GROW = 50f, MOB_A_SPD = 16f;
-        public float MOB_A_SPD_GROW = .9f, MOB_A_SPD_RND = 5f, MOB_A_ATK = .9f, MOB_A_GOLD = 2f, MOB_A_SIZE = 1f;
+        public float MOB_A_SPD_GROW = .9f, MOB_A_SPD_RND = 5f, MOB_A_ATK = .9f, MOB_A_GOLD = 2f, MOB_A_SIZE = 1f, MOB_A_GAP = .9f;
         // B 빠른
         public float MOB_B_COUNT = 3f, MOB_B_COUNT_GROW = 2f, MOB_B_HP = 100f, MOB_B_HP_GROW = 24f, MOB_B_SPD = 20f;
-        public float MOB_B_SPD_GROW = 1.2f, MOB_B_SPD_RND = 6f, MOB_B_ATK = .6f, MOB_B_GOLD = 2f, MOB_B_SIZE = .8f;
+        public float MOB_B_SPD_GROW = 1.2f, MOB_B_SPD_RND = 6f, MOB_B_ATK = .6f, MOB_B_GOLD = 2f, MOB_B_SIZE = .8f, MOB_B_GAP = .9f;
         // C 튼튼
         public float MOB_C_COUNT = 2f, MOB_C_COUNT_GROW = 1f, MOB_C_HP = 400f, MOB_C_HP_GROW = 90f, MOB_C_SPD = 9f;
-        public float MOB_C_SPD_GROW = .6f, MOB_C_SPD_RND = 3f, MOB_C_ATK = 1.8f, MOB_C_GOLD = 4f, MOB_C_SIZE = 1.35f;
+        public float MOB_C_SPD_GROW = .6f, MOB_C_SPD_RND = 3f, MOB_C_ATK = 1.8f, MOB_C_GOLD = 4f, MOB_C_SIZE = 1.35f, MOB_C_GAP = .9f;
 
         /// <summary>시트의 종류 이름입니다. 항목을 바꿀 때는 배열을 새로 만듭니다(Clone이 배열을 함께 씁니다).</summary>
         public string[] MonsterNames = { "일반", "빠른", "튼튼" };
@@ -72,11 +76,11 @@ namespace LineDefense.Core
             switch (type)
             {
                 case 1:
-                    return new MonsterStats(MOB_B_COUNT, MOB_B_COUNT_GROW, MOB_B_HP, MOB_B_HP_GROW, MOB_B_SPD, MOB_B_SPD_GROW, MOB_B_SPD_RND, MOB_B_ATK, MOB_B_GOLD, MOB_B_SIZE);
+                    return new MonsterStats(MOB_B_COUNT, MOB_B_COUNT_GROW, MOB_B_HP, MOB_B_HP_GROW, MOB_B_SPD, MOB_B_SPD_GROW, MOB_B_SPD_RND, MOB_B_ATK, MOB_B_GOLD, MOB_B_SIZE, MOB_B_GAP);
                 case 2:
-                    return new MonsterStats(MOB_C_COUNT, MOB_C_COUNT_GROW, MOB_C_HP, MOB_C_HP_GROW, MOB_C_SPD, MOB_C_SPD_GROW, MOB_C_SPD_RND, MOB_C_ATK, MOB_C_GOLD, MOB_C_SIZE);
+                    return new MonsterStats(MOB_C_COUNT, MOB_C_COUNT_GROW, MOB_C_HP, MOB_C_HP_GROW, MOB_C_SPD, MOB_C_SPD_GROW, MOB_C_SPD_RND, MOB_C_ATK, MOB_C_GOLD, MOB_C_SIZE, MOB_C_GAP);
                 default:
-                    return new MonsterStats(MOB_A_COUNT, MOB_A_COUNT_GROW, MOB_A_HP, MOB_A_HP_GROW, MOB_A_SPD, MOB_A_SPD_GROW, MOB_A_SPD_RND, MOB_A_ATK, MOB_A_GOLD, MOB_A_SIZE);
+                    return new MonsterStats(MOB_A_COUNT, MOB_A_COUNT_GROW, MOB_A_HP, MOB_A_HP_GROW, MOB_A_SPD, MOB_A_SPD_GROW, MOB_A_SPD_RND, MOB_A_ATK, MOB_A_GOLD, MOB_A_SIZE, MOB_A_GAP);
             }
         }
     }

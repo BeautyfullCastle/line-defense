@@ -155,6 +155,7 @@ namespace LineDefense.Core
                 Add(prefix + "ATK", letter + " 성벽 공격력", "/초", .1f, 0f, 1000f, Now);
                 Add(prefix + "GOLD", letter + " 처치 골드", "G", 1f, 0f, 10000f, Now);
                 Add(prefix + "SIZE", letter + " 몸 크기", "배", .05f, .3f, 3f, Next);
+                Add(prefix + "GAP", letter + " 등장 간격", "초", .05f, .05f, 30f, Next);
             }
 
             group = PortalOrderGroup;
@@ -166,7 +167,6 @@ namespace LineDefense.Core
 
             group = 0;
             Begin(TuningTab.Monster, "등장 간격");
-            Add("SPAWN_GAP", "등장 간격", "초", .05f, .05f, 30f, Next);
             Add("SPAWN_GAP_STEP", "침투로당 단축", "초", .01f, 0f, 5f, Next);
             Add("SPAWN_GAP_MIN", "최소 간격", "초", .05f, .05f, 30f, Next);
             Begin(TuningTab.Monster, "침공 진행");

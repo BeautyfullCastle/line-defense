@@ -14,6 +14,9 @@ namespace LineDefense.Core
         public const float StartHalfWidth = 420f, StartDepth = 430f;
         public const float MaxHalfWidth = 1100f, MaxDepth = 1000f, ExpandHalfWidth = 140f, ExpandDepth = 100f;
         public const float DenDistance = 200f;
+
+        /// <summary>몬스터 몸 반지름(크기 배율 1일 때). 성벽 바깥 면에서 이만큼 앞에서 멈춥니다. 몬스터 그림 지름 24와 맞춤.</summary>
+        public const float MonsterStopGap = 12f;
         public const int SlotsPerRow = 4;
         public const float WallSnap = 70f;
         public static readonly int LineColorCount = 6;

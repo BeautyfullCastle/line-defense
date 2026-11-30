@@ -7,8 +7,8 @@ namespace CoreTests
 {
     public class LayoutTests
     {
-        private static bool InsideWall(Vec2 point) =>
-            Vec2.Distance(point, new Vec2(0f, Game.WallRadius)) <= Game.WallRadius + 5f;
+        // 노선은 성벽 그림의 안쪽 면에 닿지 않아야 함(노선 굵기 절반 3.5)
+        private static bool InsideWall(Vec2 point) => WallShape.InsideInner(point, 3.5f);
 
         // 성벽 위 두 요새를 잇는 구간. 바깥으로 부푸는 꺾임점은 성벽 밖이라 쓰지 않아야 함
         [Fact]
@@ -64,6 +64,44 @@ namespace CoreTests
                 Assert.Single(game.Routes);
                 Assert.Equal(expected, game.Routes[0].Angle, 4);
             }
+        }
+
+        [Fact]
+        public void FortsStandInTheMiddleOfTheWallArt()
+        {
+            var game = new Game(new Balance { SUPPLY_FIRST = 10000f }, 1) { EmitEvents = false };
+            foreach (float x in new[] { -380f, -200f, 0f, 150f, 390f })
+            {
+                var snapped = game.SnapWall(new Vec2(x, 0f), out _);
+                float angle = WallShape.AngleOf(snapped);
+                Assert.Equal(WallShape.Middle(angle), WallShape.DistanceOf(snapped), 2);
+                Assert.True(WallShape.Inner(angle) < WallShape.DistanceOf(snapped) && WallShape.DistanceOf(snapped) < WallShape.Outer(angle));
+            }
+        }
+
+        [Fact]
+        public void MonstersStopOutsideTheWallArt()
+        {
+            var game = new Game(new Balance { SUPPLY_FIRST = 10000f }, 3) { EmitEvents = false, CheatInvincible = true };
+            Assert.True(game.CheatJumpToWave(6));
+            int reached = 0;
+            for (int step = 0; step < 6000; step++)
+            {
+                game.Step(.05f);
+                foreach (var monster in game.Monsters)
+                {
+                    float angle = WallShape.AngleOf(monster.Position);
+                    float stop = WallShape.Outer(angle) + Game.MonsterStopGap * monster.Size;
+                    float distance = WallShape.DistanceOf(monster.Position);
+                    Assert.True(distance >= stop - 2f, $"몬스터가 성벽 그림 안으로 들어옴: {monster.Position.X},{monster.Position.Y}");
+                    if (distance < stop + 2f)
+                    {
+                        reached++;
+                    }
+                }
+            }
+
+            Assert.True(reached > 0, "성벽까지 온 몬스터가 없어 시험이 확인한 것이 없음");
         }
 
         [Fact]

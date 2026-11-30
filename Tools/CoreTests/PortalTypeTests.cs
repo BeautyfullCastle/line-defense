@@ -24,6 +24,35 @@ namespace CoreTests
             return game.Monsters;
         }
 
+        // 첫 침투로 종류의 등장 간격만큼 몬스터 사이가 벌어짐
+        [Theory]
+        [InlineData(1f, 2.5f)]
+        [InlineData(2f, 0.6f)]
+        public void SpawnGapFollowsTheMonsterType(float portalType, float gap)
+        {
+            var balance = new Balance
+            {
+                SUPPLY_FIRST = 10000f, PORTAL_1_TYPE = portalType, SPAWN_GAP_STEP = 0f, SPAWN_GAP_MIN = .05f,
+                MOB_A_GAP = portalType == 1f ? gap : 9f, MOB_B_GAP = portalType == 2f ? gap : 9f, MOB_A_COUNT = 4f, MOB_B_COUNT = 4f,
+            };
+            var game = NewGame(balance);
+            Assert.True(game.CheatJumpToWave(1));
+            const float dt = .05f;
+            var spawnTimes = new List<float>();
+            for (int step = 0; step < 4000 && spawnTimes.Count < 2; step++)
+            {
+                int before = game.Monsters.Count;
+                game.Step(dt);
+                if (game.Monsters.Count > before)
+                {
+                    spawnTimes.Add(step * dt);
+                }
+            }
+
+            Assert.Equal(2, spawnTimes.Count);
+            Assert.InRange(spawnTimes[1] - spawnTimes[0], gap - dt * 1.5f, gap + dt * 1.5f);
+        }
+
         [Fact]
         public void EachPortalTakesTheTypeSetForItsOrder()
         {

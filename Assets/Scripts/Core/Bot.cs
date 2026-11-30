@@ -133,7 +133,6 @@ namespace LineDefense.Core
             }
 
             float reach = _game.Skill.Radius(_game.Balance) * .7f;
-            var wallCenter = new Vec2(0f, Game.WallRadius);
             Monster best = null;
             int bestCount = 0;
             bool bestAtWall = false;
@@ -153,7 +152,7 @@ namespace LineDefense.Core
                     }
                 }
 
-                bool atWall = Vec2.Distance(monster.Position, wallCenter) <= Game.WallRadius + 20f;
+                bool atWall = WallShape.DistanceOf(monster.Position) <= WallShape.Outer(WallShape.AngleOf(monster.Position)) + Game.MonsterStopGap * monster.Size + 8f;
                 if (count > bestCount || (count == bestCount && atWall && !bestAtWall))
                 {
                     best = monster;

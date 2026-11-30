@@ -119,7 +119,18 @@ namespace LineDefense.View
             labels.End();
         }
 
-        private static float TopY(float x) => WallRadius - Mathf.Sqrt(Mathf.Max(0f, WallRadius * WallRadius - x * x));
+        // x에서 성벽 그림 안쪽 면의 y(아래 방향). 성벽 원 중심에서 본 각도를 몇 번 고쳐 가며 찾음
+        private static float TopY(float x)
+        {
+            float y = WallRadius - Mathf.Sqrt(Mathf.Max(0f, WallRadius * WallRadius - x * x));
+            for (int i = 0; i < 4; i++)
+            {
+                float radius = WallShape.Inner(Mathf.Atan2(y - WallRadius, x));
+                y = WallRadius - Mathf.Sqrt(Mathf.Max(0f, radius * radius - x * x));
+            }
+
+            return y;
+        }
 
         private void DrawTerrain(Game game, ViewState view, CameraFit cameraFit, WorldLabels labels)
         {
@@ -139,7 +150,11 @@ namespace LineDefense.View
             }
             for (float gridY = 0f; gridY <= depth; gridY += 40f)
             {
-                float half = Mathf.Min(halfWidth, Mathf.Sqrt(Mathf.Max(0f, WallRadius * WallRadius - (gridY - WallRadius) * (gridY - WallRadius))));
+                float half = halfWidth;
+                while (half > 0f && gridY < TopY(half))
+                {
+                    half -= 4f;
+                }
                 _ground.Line(-half, gridY, half, gridY, 1f, Palette.Grid);
             }
 
@@ -224,7 +239,8 @@ namespace LineDefense.View
                 float directionX = Mathf.Cos(route.Angle), directionY = Mathf.Sin(route.Angle);
                 float fresh = Mathf.Max(0f, 1f - (t - route.Born) / 6f);
                 _points.Clear();
-                _points.Add(new Vector2(directionX * (WallRadius + 16f), WallRadius + directionY * (WallRadius + 16f)));
+                float wallOuter = WallShape.Outer(route.Angle) + 4f;
+                _points.Add(new Vector2(directionX * wallOuter, WallRadius + directionY * wallOuter));
                 _points.Add(new Vector2(directionX * (WallRadius + Game.DenDistance), WallRadius + directionY * (WallRadius + Game.DenDistance)));
                 _ground.Dashed(_points, 3f, Palette.WithAlpha(Palette.Danger, 0.3f + fresh * 0.5f), 8f, 8f);
                 // 굴 그림은 DenView가 그림
@@ -450,13 +466,13 @@ namespace LineDefense.View
             int other = tail ? nodeIds[0] : nodeIds[nodeIds.Count - 1];
             var target = view.DragTarget;
             bool closing = target != null && nodeIds.Count >= 3 && target.Id == other;
-            Vec2 targetPosition = target != null && (game.CanJoin(dragLine, target) || closing) ? target.Position : view.DragPosition;
+            Vec2 targetPosition = target != null && (game.CanJoin(dragLine, target) || closing) ? Game.LinePosition(target) : view.DragPosition;
             // 놓았을 때 Rebuild가 고를 꺾임점과 같게 하려고 목표를 포함한 무게중심을 씀
             // 순환을 닫을 때는 목표가 이미 노선에 있어 두 번 세지 않음
             _centroidPs.Clear();
             foreach (int id in nodeIds)
             {
-                _centroidPs.Add(game.NodeById(id).Position);
+                _centroidPs.Add(Game.LinePosition(game.NodeById(id)));
             }
 
             if (!closing)
@@ -466,9 +482,10 @@ namespace LineDefense.View
 
             var center = Game.Centroid(_centroidPs);
             // Rebuild와 같은 순서로 구간을 넘김. 머리 쪽은 새 정거장에서 기존 머리로 감
-            Vec2 from = tail ? endN.Position : targetPosition, dest = tail ? targetPosition : endN.Position;
+            var endPosition = Game.LinePosition(endN);
+            Vec2 from = tail ? endPosition : targetPosition, dest = tail ? targetPosition : endPosition;
             _points.Clear();
-            _points.Add(endN.Position.ToVector2());
+            _points.Add(endPosition.ToVector2());
             if (Game.Bend(from, dest, center, out var bendPoint))
             {
                 _points.Add(bendPoint.ToVector2());
@@ -496,30 +513,31 @@ namespace LineDefense.View
 
             var target = view.DragTarget;
             bool canInsert = target != null && !nodeIds.Contains(target.Id) && game.CanJoin(line, target);
-            Vec2 insertPosition = canInsert ? target.Position : view.DragPosition;
+            Vec2 insertPosition = canInsert ? Game.LinePosition(target) : view.DragPosition;
             _centroidPs.Clear();
             foreach (int id in nodeIds)
             {
-                _centroidPs.Add(game.NodeById(id).Position);
+                _centroidPs.Add(Game.LinePosition(game.NodeById(id)));
             }
 
             _centroidPs.Add(insertPosition);
             var center = Game.Centroid(_centroidPs);
             var color = Palette.WithAlpha(Palette.LineColor(line.ColorIndex), 0.55f);
+            Vec2 nodePosition = Game.LinePosition(node), nextPosition = Game.LinePosition(nextNode);
             _points.Clear();
-            _points.Add(node.Position.ToVector2());
-            if (Game.Bend(node.Position, insertPosition, center, out var firstBend))
+            _points.Add(nodePosition.ToVector2());
+            if (Game.Bend(nodePosition, insertPosition, center, out var firstBend))
             {
                 _points.Add(firstBend.ToVector2());
             }
 
             _points.Add(insertPosition.ToVector2());
-            if (Game.Bend(insertPosition, nextNode.Position, center, out var secondBend))
+            if (Game.Bend(insertPosition, nextPosition, center, out var secondBend))
             {
                 _points.Add(secondBend.ToVector2());
             }
 
-            _points.Add(nextNode.Position.ToVector2());
+            _points.Add(nextPosition.ToVector2());
             _lines.Polyline(_points, 7f, color, false, false);
         }
 

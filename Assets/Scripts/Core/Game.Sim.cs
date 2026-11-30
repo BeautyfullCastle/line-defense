@@ -166,7 +166,8 @@ namespace LineDefense.Core
                 monster.Alpha = MathF.Min(1f, monster.Alpha + dt * 1.2f);
                 monster.HitFlash = MathF.Max(0f, monster.HitFlash - dt);
                 float dx = monster.Position.X, dy = monster.Position.Y - WallRadius, distance = MathF.Sqrt(dx * dx + dy * dy);
-                if (distance > WallRadius + 13f)
+                // 성벽 그림의 바깥 면(총안 포함)에 닿으면 멈춰 성벽을 침. 몸이 성벽 그림 안으로 들어가지 않게 몸 반지름만큼 앞에서 멈춤
+                if (distance > WallShape.Outer(MathF.Atan2(dy, dx)) + MonsterStopGap * monster.Size)
                 {
                     monster.Position.X -= dx / distance * monster.Speed * dt;
                     monster.Position.Y -= dy / distance * monster.Speed * dt;
@@ -307,8 +308,9 @@ namespace LineDefense.Core
 
         private void SpawnMonster()
         {
-            _spawnTimer = MathF.Max(Balance.SPAWN_GAP_MIN, Balance.SPAWN_GAP - Routes.Count * Balance.SPAWN_GAP_STEP);
             var entry = _spawnQueue.Dequeue();
+            // 다음 몬스터까지는 방금 나온 몬스터 종류의 간격만큼 기다림
+            _spawnTimer = MathF.Max(Balance.SPAWN_GAP_MIN, Balance.Monster(entry.Type).SpawnGap - Routes.Count * Balance.SPAWN_GAP_STEP);
             SpawnMonster(entry.Angle, entry.Threat, entry.Type, Wave);
         }
 

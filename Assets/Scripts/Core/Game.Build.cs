@@ -8,22 +8,34 @@ namespace LineDefense.Core
     {
         // ---------- 영역 ----------
 
-        /// <summary>요새는 성벽 선 위에만 지을 수 있어 위치를 성벽 원 위로 끌어당깁니다.</summary>
+        /// <summary>요새는 성벽 위에만 지을 수 있어 위치를 성벽 그림의 두께 가운데로 끌어당깁니다.</summary>
         public Vec2 SnapWall(Vec2 point, out float off)
         {
-            float dx = point.X, dy = point.Y - WallRadius, distance = MathF.Sqrt(dx * dx + dy * dy);
-            if (distance == 0f)
-            {
-                distance = 1f;
-            }
-
-            off = MathF.Abs(distance - WallRadius);
-            return new Vec2(dx / distance * (WallRadius + 4f), WallRadius + dy / distance * (WallRadius + 4f));
+            float angle = WallShape.AngleOf(point), radius = WallShape.Middle(angle);
+            off = MathF.Abs(WallShape.DistanceOf(point) - radius);
+            return WallShape.Point(angle, radius);
         }
 
-        /// <summary>개척지 안인지 확인합니다. 개척지는 원과 |x|&lt;HW, y&lt;D의 교집합입니다.</summary>
+        /// <summary>노선이 성벽 그림과 겹치지 않게 성벽 안쪽 면에서 띄우는 거리입니다. 노선 굵기(7)의 절반보다 큽니다.</summary>
+        public const float LineWallGap = 6f;
+
+        /// <summary>
+        /// 노선이 이 정거장에 닿는 점입니다. 성벽 위의 요새는 성벽 안쪽 면 바로 안쪽에서 노선이 끝나 노선이 성벽 그림을 덮지 않습니다.
+        /// </summary>
+        public static Vec2 LinePosition(Node node)
+        {
+            if (node.Type != NodeType.Fort)
+            {
+                return node.Position;
+            }
+
+            float angle = WallShape.AngleOf(node.Position);
+            return WallShape.Point(angle, MathF.Min(WallShape.DistanceOf(node.Position), WallShape.Inner(angle) - LineWallGap));
+        }
+
+        /// <summary>개척지 안인지 확인합니다. 개척지는 성벽 안쪽 면의 안과 |x|&lt;HW, y&lt;D의 교집합입니다.</summary>
         public bool Inside(Vec2 point, float padding = 0f) =>
-            MathF.Sqrt(point.X * point.X + (point.Y - WallRadius) * (point.Y - WallRadius)) < WallRadius - padding && MathF.Abs(point.X) < HalfWidth - padding && point.Y < Depth - padding;
+            WallShape.InsideInner(point, padding) && MathF.Abs(point.X) < HalfWidth - padding && point.Y < Depth - padding;
 
         /// <summary>침투로 각도를 정합니다. 첫 침투로는 처음 생산 건물 쪽 성벽에, 그다음부터는 위쪽 반원 안 무작위 위치에 둡니다.</summary>
         private float AddRoute(bool first)
@@ -270,7 +282,7 @@ namespace LineDefense.Core
             float straightDistance = Vec2.Distance(straight, center), diagonalDistance = Vec2.Distance(diag, center);
             bool pickDiagonal = diagonalDistance > straightDistance + 1f;
             bendPoint = pickDiagonal ? diag : straight;
-            // 노선이 성벽 밖으로 나가지 않게 함. 성벽 원은 볼록해서 꺾임점이 안이면 곡선 전체가 안에 있음.
+            // 노선이 성벽 그림에 닿지 않게 함. 성벽 안쪽은 거의 볼록해서 꺾임점이 안이면 곡선 전체가 안에 있음.
             // 고른 쪽이 밖이면 다른 쪽을, 둘 다 밖이면 곧게 이음
             if (!InsideWall(bendPoint))
             {
@@ -285,9 +297,8 @@ namespace LineDefense.Core
             return true;
         }
 
-        // 요새는 성벽 원에서 4만큼 바깥에 서므로 그만큼 허용함
-        private static bool InsideWall(Vec2 point) =>
-            point.X * point.X + (point.Y - WallRadius) * (point.Y - WallRadius) <= (WallRadius + 5f) * (WallRadius + 5f);
+        // 노선 끝(요새)은 성벽 안쪽 면에서 LineWallGap 안쪽에 있으므로 꺾임점도 그 안이면 노선이 성벽 그림에 닿지 않음
+        private static bool InsideWall(Vec2 point) => WallShape.InsideInner(point, LineWallGap - 1f);
 
         /// <summary>노선 정거장들의 무게중심입니다. 꺾임점을 바깥으로 고를 때 기준으로 씁니다.</summary>
         public static Vec2 Centroid(IReadOnlyList<Vec2> points)
@@ -344,23 +355,23 @@ namespace LineDefense.Core
             {
                 var node = NodeById(id);
                 stopNodes.Add(node);
-                positions.Add(node.Position);
+                positions.Add(LinePosition(node));
             }
             var center = Centroid(positions);
             var points = new List<LinePoint>();
             for (int i = 0; i < stopNodes.Count; i++)
             {
-                points.Add(new LinePoint { Position = stopNodes[i].Position, NodeId = stopNodes[i].Id });
-                if (i < stopNodes.Count - 1 && Bend(stopNodes[i].Position, stopNodes[i + 1].Position, center, out var bendPoint))
+                points.Add(new LinePoint { Position = LinePosition(stopNodes[i]), NodeId = stopNodes[i].Id });
+                if (i < stopNodes.Count - 1 && Bend(LinePosition(stopNodes[i]), LinePosition(stopNodes[i + 1]), center, out var bendPoint))
                 {
-                    AddCorner(points, stopNodes[i].Position, bendPoint, stopNodes[i + 1].Position);
+                    AddCorner(points, LinePosition(stopNodes[i]), bendPoint, LinePosition(stopNodes[i + 1]));
                 }
             }
             if (line.Loop && stopNodes.Count >= 3)
             {
-                if (Bend(stopNodes[stopNodes.Count - 1].Position, stopNodes[0].Position, center, out var bendPoint))
+                if (Bend(LinePosition(stopNodes[stopNodes.Count - 1]), LinePosition(stopNodes[0]), center, out var bendPoint))
                 {
-                    AddCorner(points, stopNodes[stopNodes.Count - 1].Position, bendPoint, stopNodes[0].Position);
+                    AddCorner(points, LinePosition(stopNodes[stopNodes.Count - 1]), bendPoint, LinePosition(stopNodes[0]));
                 }
             }
             else

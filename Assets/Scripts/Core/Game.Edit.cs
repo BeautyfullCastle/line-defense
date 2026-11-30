@@ -28,6 +28,15 @@ namespace LineDefense.Core
                 }
 
                 var direction = new Vec2((endPoint.X - previousPoint.X) / length, (endPoint.Y - previousPoint.Y) / length);
+                // 성벽 위 요새에서 끝나면 막대가 성벽 그림 위로 나가지 않게 성벽을 따라 옆으로 돌림
+                if (!WallShape.InsideInner(endPoint + direction * 26f, 0f))
+                {
+                    var side = new Vec2(-direction.Y, direction.X);
+                    direction = WallShape.InsideInner(endPoint + side * 26f, 0f) ? side
+                        : WallShape.InsideInner(endPoint - side * 26f, 0f) ? new Vec2(-side.X, -side.Y)
+                        : new Vec2(-direction.X, -direction.Y);
+                }
+
                 handles.Add((endPoint + direction * 26f, endPoint, direction, end, line));
             }
             AddHandle(points[points.Count - 1].Position, points[points.Count - 2].Position, LineEnd.Tail);

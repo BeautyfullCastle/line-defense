@@ -46,7 +46,8 @@ namespace LineDefense.Core
         // 성벽
         public float WALL_HP = 100f, WALL_UP = 20f, WALL_REPAIR = 40f;
         // 몬스터
-        public float SPAWN_GAP = .9f, SPAWN_GAP_STEP = .08f, SPAWN_GAP_MIN = .35f;
+        // 등장 간격은 몬스터 종류별(MOB_x_GAP)로 정하고, 침투로 1개마다 SPAWN_GAP_STEP만큼 줄되 SPAWN_GAP_MIN보다 짧아지지 않음
+        public float SPAWN_GAP_STEP = .08f, SPAWN_GAP_MIN = .35f;
         // 위협 수준
         public float THREAT_START = .4f, THREAT_GROW = .2f;
         public float THREAT_HP_A = .5f, THREAT_HP_B = .5f, THREAT_SPD_A = .8f, THREAT_SPD_B = .2f;
