@@ -37,7 +37,10 @@ namespace LineDefense.Core
         public bool Inside(Vec2 point, float padding = 0f) =>
             WallShape.InsideInner(point, padding) && MathF.Abs(point.X) < HalfWidth - padding && point.Y < Depth - padding;
 
-        /// <summary>침투로 각도를 정합니다. 첫 침투로는 처음 생산 건물 쪽 성벽에, 그다음부터는 위쪽 반원 안 무작위 위치에 둡니다.</summary>
+        /// <summary>첫 침투로가 처음 생산 건물 쪽 성벽 지점에서 성벽을 따라 좌우로 벗어날 수 있는 거리(월드 단위)입니다.</summary>
+        public const float FirstRouteSpread = 200f;
+
+        /// <summary>침투로 각도를 정합니다. 첫 침투로는 처음 생산 건물 쪽 성벽 근처(좌우 FirstRouteSpread 안)에, 그다음부터는 위쪽 반원 안 무작위 위치에 둡니다.</summary>
         private float AddRoute(bool first)
         {
             float span = MathF.Asin(MathF.Min(1f, (HalfWidth - 80f) / WallRadius)), upwardAngle = -MathF.PI / 2f;
@@ -62,6 +65,8 @@ namespace LineDefense.Core
                 if (count > 0)
                 {
                     best = MathF.Atan2(y / count - WallRadius, x / count);
+                    // 그 지점에서 성벽을 따라 좌우 FirstRouteSpread 안의 무작위 위치로 옮김
+                    best += RandomRange(-FirstRouteSpread, FirstRouteSpread) / WallShape.Middle(best);
                     best = MathF.Max(upwardAngle - span, MathF.Min(upwardAngle + span, best));
                 }
                 else

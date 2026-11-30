@@ -51,19 +51,29 @@ namespace CoreTests
 
         // 첫 침투로는 처음 생산 건물 가운데에서 성벽까지 가장 가까운 방향(성벽 원 중심에서 본 방향)에 생김
         [Fact]
+        // 첫 침투로는 처음 생산 건물 쪽 성벽 지점에서 성벽을 따라 좌우 FirstRouteSpread 안에 무작위로 생김
         public void FirstRouteFacesTheFirstProducers()
         {
-            for (int seed = 1; seed <= 100; seed++)
+            float lowest = float.MaxValue, highest = float.MinValue;
+            for (int seed = 1; seed <= 200; seed++)
             {
                 var game = new Game(new Balance { SUPPLY_FIRST = 10000f }, seed) { EmitEvents = false };
                 var middle = new Vec2(game.Nodes.Average(node => node.Position.X), game.Nodes.Average(node => node.Position.Y));
-                float expected = MathF.Atan2(middle.Y - Game.WallRadius, middle.X);
+                float facing = MathF.Atan2(middle.Y - Game.WallRadius, middle.X);
                 float span = MathF.Asin(MathF.Min(1f, (game.HalfWidth - 80f) / Game.WallRadius));
-                expected = Math.Clamp(expected, -MathF.PI / 2f - span, -MathF.PI / 2f + span);
+                float reach = Game.FirstRouteSpread / WallShape.Middle(facing) + .001f;
+                float low = Math.Clamp(facing - reach, -MathF.PI / 2f - span, -MathF.PI / 2f + span);
+                float high = Math.Clamp(facing + reach, -MathF.PI / 2f - span, -MathF.PI / 2f + span);
 
                 Assert.Single(game.Routes);
-                Assert.Equal(expected, game.Routes[0].Angle, 4);
+                float offset = (game.Routes[0].Angle - facing) * WallShape.Middle(facing);
+                Assert.InRange(game.Routes[0].Angle, low, high);
+                lowest = MathF.Min(lowest, offset);
+                highest = MathF.Max(highest, offset);
             }
+
+            // 무작위라 한쪽으로만 치우치지 않고 좌우로 고르게 퍼짐
+            Assert.True(lowest < -120f && highest > 120f, $"좌우 퍼짐 {lowest:0} ~ {highest:0}");
         }
 
         [Fact]
