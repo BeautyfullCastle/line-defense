@@ -262,7 +262,9 @@ namespace LineDefense.Core
                         worst = route;
                     }
                 }
-                if (worst == null)
+                // 침투로마다 요새는 하나만 짓고 남는 권한은 다음 침투로를 위해 남김.
+                // 한 침투로에 둘을 지으면 둘 다 식량이 모자람(1000판 평균 5.06 → 9.73웨이브, CLAUDE.md 봇 측정 기록)
+                if (worst == null || worstCoverage >= 1)
                 {
                     return;
                 }
