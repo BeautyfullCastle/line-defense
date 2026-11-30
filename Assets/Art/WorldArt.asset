@@ -36,4 +36,6 @@ MonoBehaviour:
   Hex: {fileID: 21300000, guid: 76bbc4443e453304484743a421fdf477, type: 3}
   Round3: {fileID: 21300000, guid: 5acbd42a2822a2640b9981be8a0c8642, type: 3}
   WarehouseGhost: {fileID: 21300000, guid: eb2c9d77ff41e9f4eabb1f8af98f7233, type: 3}
+  Background: {fileID: 21300000, guid: c6c527606825b5b43824c1a31777ed61, type: 3}
+  Rampart: {fileID: 21300000, guid: 251aee24526236f4895e6b674dd12915, type: 3}
   MeshMaterial: {fileID: 2100000, guid: 849775b072da06346bb56d62d30cf74b, type: 2}

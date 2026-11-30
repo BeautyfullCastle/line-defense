@@ -13,7 +13,6 @@ namespace LineDefense.View
         {
             var node = Node;
             Pulse(_pulse, node.Pulse);
-            _fill.color = Palette.Ground;
             _frame.color = Palette.Ink;
 
             _pips.Begin();
@@ -23,7 +22,7 @@ namespace LineDefense.View
             for (int i = 0; i < total; i++)
             {
                 // 한 열에 두 칸씩, 위에서 아래 순서로 채움
-                float slotX = 23f + (i / 2) * 8f, slotY = -4f + (i % 2) * 8f;
+                float slotX = 46f + (i / 2) * 8f, slotY = -4f + (i % 2) * 8f;
                 // 보관한 것 먼저, 그다음 모자란 것, 나머지는 빈 자리
                 int empty = i - node.Food - node.Weapon;
                 if (i < node.Food + node.Weapon)

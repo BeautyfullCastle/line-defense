@@ -18,30 +18,8 @@ namespace LineDefense.View
             }
 
             transform.localPosition = new Vector3(x, -y, 0f);
-            var spriteTransform = _sprite.transform;
-            if (kind == BuildKind.Fort)
-            {
-                _sprite.drawMode = SpriteDrawMode.Simple;
-                _sprite.sprite = _fort;
-                spriteTransform.localPosition = Vector3.zero;
-                spriteTransform.localScale = Vector3.one * (15f / 16f);
-            }
-            else if (kind == BuildKind.Warehouse)
-            {
-                _sprite.drawMode = SpriteDrawMode.Simple;
-                _sprite.sprite = _warehouse;
-                spriteTransform.localPosition = Vector3.zero;
-                spriteTransform.localScale = Vector3.one;
-            }
-            else
-            {
-                // 마굿간 몸체 자리(-12, -8, 24×19)
-                _sprite.sprite = _stable;
-                _sprite.drawMode = SpriteDrawMode.Sliced;
-                _sprite.size = new Vector2(24f, 19f);
-                spriteTransform.localPosition = new Vector3(0f, -1.5f, 0f);
-                spriteTransform.localScale = Vector3.one;
-            }
+            // 건물 프리팹과 같은 그림을 같은 크기로 보임
+            _sprite.sprite = kind == BuildKind.Fort ? _fort : kind == BuildKind.Warehouse ? _warehouse : _stable;
             _sprite.color = Palette.WithAlpha(color, 0.55f);
         }
 

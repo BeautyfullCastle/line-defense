@@ -39,6 +39,10 @@ namespace LineDefense.View
         public Sprite Round3;
         public Sprite WarehouseGhost;
 
+        [Header("배경 (성벽 원에 맞춰 WorldRenderer가 배치)")]
+        public Sprite Background;
+        public Sprite Rampart;
+
         [Header("메시")]
         public Material MeshMaterial;
     }

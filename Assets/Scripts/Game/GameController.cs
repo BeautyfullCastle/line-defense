@@ -73,6 +73,7 @@ namespace LineDefense.View
             _world.Clear();
             _view.DisplayHalfWidth = _game.HalfWidth;
             _view.DisplayDepth = _game.Depth;
+            _cameraFit.ResetScroll();
             _effects.Clear();
             _ui.Dialogue.Clear();
             _ui.Reward.Hide();
@@ -131,6 +132,7 @@ namespace LineDefense.View
             float k = Mathf.Min(1f, realDeltaTime * 2.2f);
             _view.DisplayHalfWidth += (_game.HalfWidth - _view.DisplayHalfWidth) * k;
             _view.DisplayDepth += (_game.Depth - _view.DisplayDepth) * k;
+            HandleScroll(realDeltaTime);
             _cameraFit.Update(_view.DisplayHalfWidth, _view.DisplayDepth, _ui.HeaderPixels, _ui.FooterPixels, _ui.Proto.RightPixels);
 
             HandlePointer();

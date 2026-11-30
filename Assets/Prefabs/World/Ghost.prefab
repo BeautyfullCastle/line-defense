@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.9375, y: 0.9375, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1181293834060927670}
@@ -81,7 +81,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 55
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 76bbc4443e453304484743a421fdf477, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 061d736245ba24949ab331f2421e8572, type: 3}
   m_Color: {r: 0.13725491, g: 0.14901961, b: 0.12156863, a: 0.55}
   m_FlipX: 0
   m_FlipY: 0
@@ -137,6 +137,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LineDefense.Game::LineDefense.View.GhostView
   _sprite: {fileID: 2494912218525831843}
-  _fort: {fileID: 21300000, guid: 76bbc4443e453304484743a421fdf477, type: 3}
-  _warehouse: {fileID: 21300000, guid: eb2c9d77ff41e9f4eabb1f8af98f7233, type: 3}
-  _stable: {fileID: 21300000, guid: 5acbd42a2822a2640b9981be8a0c8642, type: 3}
+  _fort: {fileID: 21300000, guid: 061d736245ba24949ab331f2421e8572, type: 3}
+  _warehouse: {fileID: 21300000, guid: 88f7ab20d20b35648844f06bdd03d190, type: 3}
+  _stable: {fileID: 21300000, guid: add2feda347543c47b73362e7385ec9e, type: 3}

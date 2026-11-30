@@ -14,7 +14,6 @@ namespace LineDefense.View
         {
             var node = Node;
             var color = Palette.ColorOf(_resource);
-            _fill.color = Palette.Ground;
             _ring.color = color;
             bool full = node.Stock >= game.Balance.PROD_CAP;
             if (_full.gameObject.activeSelf != full)
@@ -30,7 +29,7 @@ namespace LineDefense.View
             _pips.Begin();
             for (int i = 0; i < node.Stock; i++)
             {
-                _pips.Dot(_resource, 22f + (i % 4) * 8f, -5f + (i / 4) * 9f, 3.2f, color);
+                _pips.Dot(_resource, 46f + (i % 4) * 8f, -5f + (i / 4) * 9f, 3.2f, color);
             }
 
             _pips.End();

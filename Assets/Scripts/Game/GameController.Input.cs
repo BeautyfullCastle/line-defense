@@ -15,8 +15,8 @@ namespace LineDefense.View
 
         private float UiScale => Mathf.Max(1f, _ui.ScaleFactor);
 
-        // 노드 히트 반경: 월드 단위 22 이상, 화면 20픽셀 이상
-        private float HitRadius => Mathf.Max(22f, 20f * UiScale / _cameraFit.PixelsPerUnit);
+        // 노드 히트 반경: 월드 단위 40 이상(건물 그림 크기), 화면 20픽셀 이상
+        private float HitRadius => Mathf.Max(40f, 20f * UiScale / _cameraFit.PixelsPerUnit);
 
         private bool IsOverUi()
         {
@@ -69,6 +69,75 @@ namespace LineDefense.View
         private static bool IsConfigurable(Node node) => node.Type == NodeType.Stable || node.Type == NodeType.Warehouse || node.Type == NodeType.Fort;
 
         private void OpenConfig(Node node) => _ui.Config.Open(_game, _view, node, _ui.CanvasWidth, _ui.HeaderUnits);
+
+        // 키보드 스크롤 속도(화면 픽셀/초)와 휠 한 칸의 스크롤 양(화면 픽셀)
+        private const float KeyScrollSpeed = 1000f, WheelScrollPixels = 120f;
+
+        // 가장자리 스크롤: 화면 끝에서 이 픽셀 안쪽에 마우스가 있으면 스크롤하고, 끝에 닿으면 이 속도(화면 픽셀/초)
+        private const float EdgeScrollPixels = 24f, EdgeScrollSpeed = 1100f;
+
+        // 가장자리까지 남은 거리로 0~1의 미는 세기를 구함
+        private static float EdgePush(float distance, float edge) => distance < edge ? 1f - Mathf.Max(0f, distance) / edge : 0f;
+        private bool _scrollDragging;
+        private Vector2 _scrollLast;
+
+        /// <summary>오른쪽·가운데 버튼 끌기, 방향키·WASD, 화면 가장자리, 휠로 화면을 스크롤합니다.</summary>
+        private void HandleScroll(float realDeltaTime)
+        {
+            Vector2 mousePosition = Input.mousePosition;
+            bool scrollButton = Input.GetMouseButton(1) || Input.GetMouseButton(2);
+            if ((Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && !IsOverUi())
+            {
+                _scrollDragging = true;
+                _scrollLast = mousePosition;
+            }
+            if (_scrollDragging && scrollButton)
+            {
+                _cameraFit.Scroll(mousePosition - _scrollLast);
+                _scrollLast = mousePosition;
+            }
+            else
+            {
+                _scrollDragging = false;
+            }
+
+            if (!IsTyping() && !_ui.Proto.ReviewOpen)
+            {
+                var keys = Vector2.zero;
+                if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A)) keys.x += 1f;
+                if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D)) keys.x -= 1f;
+                if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W)) keys.y -= 1f;
+                if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S)) keys.y += 1f;
+                if (keys != Vector2.zero)
+                {
+                    _cameraFit.Scroll(keys * (KeyScrollSpeed * realDeltaTime));
+                }
+            }
+
+            // 전략 게임처럼 마우스가 화면 가장자리에 닿으면 그쪽으로 이동. 가장자리에 가까울수록 빠름
+            if (Application.isFocused && !_scrollDragging)
+            {
+                float width = _cameraFit.ScreenWidth, height = _cameraFit.ScreenHeight;
+                bool inside = mousePosition.x >= 0f && mousePosition.y >= 0f && mousePosition.x <= width && mousePosition.y <= height;
+                if (inside)
+                {
+                    float edge = EdgeScrollPixels * UiScale;
+                    var push = new Vector2(
+                        EdgePush(mousePosition.x, edge) - EdgePush(width - mousePosition.x, edge),
+                        EdgePush(mousePosition.y, edge) - EdgePush(height - mousePosition.y, edge));
+                    if (push != Vector2.zero)
+                    {
+                        _cameraFit.Scroll(push * (EdgeScrollSpeed * realDeltaTime));
+                    }
+                }
+            }
+
+            float wheel = Input.mouseScrollDelta.y;
+            if (wheel != 0f && !IsOverUi())
+            {
+                _cameraFit.Scroll(new Vector2(0f, -wheel * WheelScrollPixels));
+            }
+        }
 
         private void HandlePointer()
         {

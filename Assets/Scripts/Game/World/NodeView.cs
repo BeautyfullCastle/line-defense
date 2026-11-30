@@ -23,7 +23,7 @@ namespace LineDefense.View
         /// <summary>y 아래 방향 월드 좌표를 Unity 로컬 좌표로 바꿉니다.</summary>
         protected static Vector3 ToLocal(float x, float y) => new Vector3(x, -y, 0f);
 
-        /// <summary>펄스 고리(창고·요새가 짐을 받을 때)를 그리거나 숨깁니다. 고리 스프라이트 반지름은 20입니다.</summary>
+        /// <summary>펄스 고리(창고·요새가 짐을 받을 때)를 그리거나 숨깁니다. 고리 스프라이트 반지름은 20이고, 건물 그림 크기에 맞춰 두 배로 그립니다.</summary>
         protected static void Pulse(SpriteRenderer ring, float pulse)
         {
             bool on = pulse > 0f;
@@ -37,7 +37,7 @@ namespace LineDefense.View
                 return;
             }
 
-            float radius = 18f + (1f - pulse * 2f) * 10f;
+            float radius = 36f + (1f - pulse * 2f) * 20f;
             ring.transform.localScale = Vector3.one * (radius / 20f);
             ring.color = Palette.WithAlpha(Palette.Ink, Mathf.Min(1f, pulse));
         }

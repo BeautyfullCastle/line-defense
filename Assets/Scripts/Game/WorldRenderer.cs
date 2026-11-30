@@ -15,11 +15,21 @@ namespace LineDefense.View
         private const float MaxHalfWidth = Game.MaxHalfWidth;
 
         // 그리는 순서. 스프라이트 프리팹의 정렬 순서(굴 5, 정거장 20대, 마차 30대, 몬스터 40대, 건설 미리보기 55)와 맞춤
-        private const int GroundOrder = 0, LinesOrder = 10, FxOrder = 50;
+        private const int BackgroundOrder = -20, GroundOrder = 0, RampartOrder = 1, LinesOrder = 10, FxOrder = 50;
+
+        // 배경 그림(Metro_Bg 7680×4320)과 성벽 그림(Metro_Bg_Rampart 6354×3487)을 성벽 원에 맞추는 값.
+        // 그림의 성벽 중심선 꼭대기는 배경 y 885px, 성벽 원 꼭대기 근처의 반지름은 약 3050px. 성벽 그림은 배경의 (663, 833)px에 놓임
+        public const float ArtUnitsPerPixel = (WallRadius + 4f) / 3050f;
+        public const float BgWidthPx = 7680f, BgHeightPx = 4320f, BgCenterYPx = 2160f, BgWallTopPx = 885f;
+
+        /// <summary>배경 그림의 세로 픽셀 위치를 월드 y(아래 방향)로 바꿉니다.</summary>
+        public static float ArtY(float pixelY) => -4f + (pixelY - BgWallTopPx) * ArtUnitsPerPixel;
+        private const float RampartWidthPx = 6354f, RampartCenterYPx = 833f + 3487f * 0.5f;
+        private const float FogAlpha = 0.55f;
 
         // 연결 안 된 건물에서 PassHit 안으로 지나는 노선은 PassRadius 구간을 통과 표시로 그림.
         // 점선이 건물 그림과 연결 고리에 가리지 않도록 PassRadius를 고리보다 크게 둠. 조각 길이와 고리 반지름도 월드 단위
-        private const float PassHit = 22f, PassRadius = 40f, PassStep = 2f, LinkRingRadius = 19f;
+        private const float PassHit = 40f, PassRadius = 60f, PassStep = 2f, LinkRingRadius = 36f;
 
         private readonly List<Vector2> _passedNodes = new List<Vector2>(4);
         private readonly ShapeBatch _ground = new ShapeBatch("Ground");
@@ -30,6 +40,7 @@ namespace LineDefense.View
         private readonly List<Vector2> _secondPoints = new List<Vector2>(64);
         private readonly List<Vec2> _centroidPs = new List<Vec2>(16);
         private float _wallGlow;
+        private readonly SpriteRenderer _rampart;
         private readonly List<(Vec2 Position, Vec2 EndPosition, Vec2 Direction, LineEnd End, Line Line)> _handles = new List<(Vec2 Position, Vec2 EndPosition, Vec2 Direction, LineEnd End, Line Line)>(2);
 
         /// <summary>메시 렌더러 세 개와 스프라이트 루트를 만듭니다.</summary>
@@ -37,10 +48,32 @@ namespace LineDefense.View
         {
             var root = new GameObject("World").transform;
             root.SetParent(parent, false);
+            ArtLayer(root, "Background", worldArt.Background, BgWidthPx, BgCenterYPx, BackgroundOrder);
+            _rampart = ArtLayer(root, "Rampart", worldArt.Rampart, RampartWidthPx, RampartCenterYPx, RampartOrder);
             MeshLayer(root, _ground, worldArt.MeshMaterial, GroundOrder);
             MeshLayer(root, _lines, worldArt.MeshMaterial, LinesOrder);
             MeshLayer(root, _effectsBatch, worldArt.MeshMaterial, FxOrder);
             _sprites = new WorldSprites(worldArt, root);
+        }
+
+        // 배경 그림 한 장을 성벽 원에 맞춰 놓음. 가로 픽셀 수로 배율을 정하므로 가져오기 최대 크기를 줄여도 크기가 같음
+        private static SpriteRenderer ArtLayer(Transform parent, string name, Sprite sprite, float widthPx, float centerYPx, int order)
+        {
+            if (sprite == null)
+            {
+                return null;
+            }
+
+            var layerObject = new GameObject(name);
+            layerObject.transform.SetParent(parent, false);
+            var spriteRenderer = layerObject.AddComponent<SpriteRenderer>();
+            spriteRenderer.sprite = sprite;
+            spriteRenderer.sortingOrder = order;
+            float scale = widthPx * ArtUnitsPerPixel / sprite.bounds.size.x;
+            float centerY = ArtY(centerYPx);
+            layerObject.transform.localPosition = new Vector3(0f, -centerY, 0f);
+            layerObject.transform.localScale = new Vector3(scale, scale, 1f);
+            return spriteRenderer;
         }
 
         private static void MeshLayer(Transform parent, ShapeBatch batch, Material material, int order)
@@ -91,18 +124,9 @@ namespace LineDefense.View
         private void DrawTerrain(Game game, ViewState view, CameraFit cameraFit, WorldLabels labels)
         {
             float halfWidth = view.DisplayHalfWidth, depth = view.DisplayDepth;
-            // 성벽 원 전체를 안개색으로 깔고 개척지만 땅색으로 덮음
-            _ground.FillCircle(0, WallRadius, WallRadius, Palette.Fog, 220);
-            _points.Clear();
+            // 땅은 배경 그림이 그림. 성벽 안 미개척지(개척지 좌우와 아래)만 반투명 안개로 덮음
             const int ArcSteps = 24;
-            for (int i = 0; i <= ArcSteps; i++)
-            {
-                float x = Mathf.Lerp(-halfWidth, halfWidth, i / (float)ArcSteps);
-                _points.Add(new Vector2(x, TopY(x)));
-            }
-            _points.Add(new Vector2(halfWidth, depth));
-            _points.Add(new Vector2(-halfWidth, depth));
-            _ground.FillPoly(_points, Palette.Ground);
+            DrawFog(halfWidth, depth);
 
             for (float gridX = -Mathf.Ceil(halfWidth / 40f) * 40f; gridX <= halfWidth; gridX += 40f)
             {
@@ -136,6 +160,42 @@ namespace LineDefense.View
             }
         }
 
+        // 성벽 원에서 개척지(|x| ≤ halfWidth, 성벽 ~ depth)를 뺀 곳. 볼록한 세 조각으로 나눠 그림
+        private void DrawFog(float halfWidth, float depth)
+        {
+            var fog = Palette.WithAlpha(Palette.Fog, FogAlpha);
+            const int Steps = 48;
+            float side = Mathf.Acos(Mathf.Clamp(halfWidth / WallRadius, -1f, 1f));
+            float chord = Mathf.Sqrt(Mathf.Max(0f, WallRadius * WallRadius - halfWidth * halfWidth));
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                // 왼쪽(sign -1)·오른쪽(+1) 조각: 원에서 x가 halfWidth 바깥인 부분
+                _points.Clear();
+                for (int i = 0; i <= Steps; i++)
+                {
+                    float angle = Mathf.Lerp(-side, side, i / (float)Steps);
+                    _points.Add(new Vector2(sign * WallRadius * Mathf.Cos(angle), WallRadius + WallRadius * Mathf.Sin(angle)));
+                }
+                if (side > 0.001f)
+                {
+                    _ground.FillPoly(_points, fog);
+                }
+            }
+
+            // 아래 조각: 개척지 아래에서 원 아래쪽 호까지
+            _points.Clear();
+            _points.Add(new Vector2(-halfWidth, depth));
+            _points.Add(new Vector2(halfWidth, depth));
+            _points.Add(new Vector2(halfWidth, WallRadius + chord));
+            for (int i = 1; i < Steps; i++)
+            {
+                float angle = Mathf.Lerp(side, Mathf.PI - side, i / (float)Steps);
+                _points.Add(new Vector2(WallRadius * Mathf.Cos(angle), WallRadius + WallRadius * Mathf.Sin(angle)));
+            }
+            _points.Add(new Vector2(-halfWidth, WallRadius + chord));
+            _ground.FillPoly(_points, fog);
+        }
+
         private void DrawRanges(Game game)
         {
             float range = game.Balance.RANGE;
@@ -154,7 +214,7 @@ namespace LineDefense.View
         private void DrawWallAndRoutes(Game game, CameraFit cameraFit, WorldLabels labels)
         {
             float t = game.ElapsedTime;
-            float visibleHalfWidth = cameraFit.HalfWidth + 40f;
+            float visibleHalfWidth = Mathf.Abs(cameraFit.FocusX) + cameraFit.HalfWidth + 40f;
             float span = Mathf.Asin(Mathf.Min(1f, visibleHalfWidth / WallRadius));
             float startAngle = -Mathf.PI * 0.5f - span, endAngle = -Mathf.PI * 0.5f + span;
 
@@ -176,7 +236,20 @@ namespace LineDefense.View
             }
 
             // 피해를 받으면 성벽 전체가 잠깐 붉게 물듦
-            var wallColor = Color.Lerp(Palette.Wall, Palette.Danger, Mathf.Clamp01(_wallGlow / 0.45f) * 0.85f);
+            float glow = Mathf.Clamp01(_wallGlow / 0.45f) * 0.85f;
+            if (game.Flash > 0f)
+            {
+                glow = Mathf.Max(glow, Mathf.Min(1f, game.Flash * 2.4f));
+            }
+
+            if (_rampart != null)
+            {
+                _rampart.color = Color.Lerp(Color.white, Palette.Danger, glow);
+                return;
+            }
+
+            // 성벽 그림이 없으면 도형으로 그림
+            var wallColor = Color.Lerp(Palette.Wall, Palette.Danger, glow);
             _ground.StrokeArc(0f, WallRadius, WallRadius + 4f, startAngle, endAngle, 12f, wallColor);
             float angleStep = 22f / WallRadius;
             for (float angle = Mathf.Ceil(startAngle / angleStep) * angleStep; angle < endAngle; angle += angleStep)
@@ -184,10 +257,6 @@ namespace LineDefense.View
                 _ground.Push(0f, WallRadius, angle);
                 _ground.FillRect(WallRadius + 9f, -3.5f, 6f, 7f, wallColor);
                 _ground.Pop();
-            }
-            if (game.Flash > 0f)
-            {
-                _ground.StrokeArc(0f, WallRadius, WallRadius + 4f, startAngle, endAngle, 12f, Palette.WithAlpha(Palette.Danger, Mathf.Min(1f, game.Flash * 2.4f)));
             }
         }
 
@@ -564,7 +633,7 @@ namespace LineDefense.View
             }
 
             float alpha = 0.5f + 0.5f * Mathf.Sin(t * 7f);
-            labels.Add(cameraFit, starving ? "식량 없음" : "무기 없음", node.Position.X, node.Position.Y - 22f * popScale, 13f * popScale, Palette.WithAlpha(Palette.Danger, alpha), true);
+            labels.Add(cameraFit, starving ? "식량 없음" : "무기 없음", node.Position.X, node.Position.Y - 56f * popScale, 13f * popScale, Palette.WithAlpha(Palette.Danger, alpha), true);
         }
 
         private static void WarehouseLabel(Game game, Node node, float popScale, CameraFit cameraFit, WorldLabels labels)
@@ -573,7 +642,7 @@ namespace LineDefense.View
             int lineLimit = game.WarehouseLineLimit(node);
             if (lineCount < lineLimit)
             {
-                labels.Add(cameraFit, $"노선 {lineCount}/{lineLimit}", node.Position.X, node.Position.Y + 28f * popScale, 11f * popScale, Palette.Muted);
+                labels.Add(cameraFit, $"노선 {lineCount}/{lineLimit}", node.Position.X, node.Position.Y + 48f * popScale, 11f * popScale, Palette.Muted);
             }
         }
 
