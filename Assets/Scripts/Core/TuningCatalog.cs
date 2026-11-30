@@ -122,6 +122,8 @@ namespace LineDefense.Core
             Add("PROD_RATE", "생산 간격", "초", .5f, .1f, 600f, Now);
             Add("PROD_CAP", "생산처 재고 한도", "칸", 1f, 1f, 40f, Now);
             Add("PRODUCER_EVERY", "새 생산처 주기", "초", 2f, 5f, 3600f, Next);
+            Add("START_PRODUCER_GAP", "처음 생산처 사이 최대 거리", "", 10f, 70f, 1200f, Next);
+            Add("START_AREA_CELLS", "처음 생산처 생성 범위(가운데)", "칸", 1f, 2f, 30f, Next);
             Begin(TuningTab.Haul, "창고");
             Add("WH_BASE_CAP", "기본 보관 칸", "칸", 1f, 1f, 60f, Now);
             Add("WH_BASE_LINES", "기본 연결 노선", "개", 1f, 1f, 6f, Now);

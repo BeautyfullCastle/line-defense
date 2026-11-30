@@ -255,9 +255,13 @@ namespace LineDefense.Core
             _barkTimes.Clear();
             RewardChoices.Clear();
             Events.Clear();
+            // 처음 생산 건물은 개척지 가운데 START_AREA_CELLS×START_AREA_CELLS 칸 안에 세움
+            float startAreaHalf = MathF.Max(1f, Balance.START_AREA_CELLS) * GridCell * .5f;
+            SpawnProducer(NodeType.Farm, null, 0f, startAreaHalf);
+            // 처음 대장간은 처음 농장에서 START_PRODUCER_GAP 안에 세워 시작 노선이 너무 길어지지 않게 함
+            SpawnProducer(NodeType.Forge, Nodes.Count > 0 ? Nodes[Nodes.Count - 1] : null, Balance.START_PRODUCER_GAP, startAreaHalf);
+            // 첫 침투로는 처음 생산 건물 위치를 보고 정하므로 건물 다음에 만듦
             AddRoute(true);
-            SpawnProducer(NodeType.Farm);
-            SpawnProducer(NodeType.Forge);
             Say(_gamesStarted++ > 0 ? LineTexts.Restart : LineTexts.Story, true);
         }
     }

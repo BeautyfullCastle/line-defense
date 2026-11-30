@@ -35,6 +35,10 @@ namespace LineDefense.Core
         public float FORT_CAP = 4f, FORT_START_FOOD = 2f, FORT_START_WEAPON = 2f;
         // 생산 건물
         public float PROD_RATE = 9.5f, PROD_CAP = 4f, PRODUCER_EVERY = 48f;
+        // 처음 농장과 처음 대장간 사이 최대 거리(월드 단위)
+        public float START_PRODUCER_GAP = 200f;
+        // 처음 생산 건물이 생기는 개척지 가운데 영역의 한 변(바닥 격자 칸, 한 칸 40)
+        public float START_AREA_CELLS = 10f;
         // 창고
         public float WH_BASE_CAP = 6f, WH_BASE_LINES = 3f, WH_RESERVE = .5f, WH_MIN_TRANSFER = 1f;
         // 창고에서 멈추는 시간의 배율. 한 번 거치는 손해를 줄여 줌

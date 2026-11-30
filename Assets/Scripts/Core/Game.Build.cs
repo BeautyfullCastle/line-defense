@@ -25,45 +25,67 @@ namespace LineDefense.Core
         public bool Inside(Vec2 point, float padding = 0f) =>
             MathF.Sqrt(point.X * point.X + (point.Y - WallRadius) * (point.Y - WallRadius)) < WallRadius - padding && MathF.Abs(point.X) < HalfWidth - padding && point.Y < Depth - padding;
 
-        /// <summary>침투로 각도를 정합니다. 위쪽 반원 안에서 기존 길과 가장 먼 곳을 고릅니다.</summary>
+        /// <summary>침투로 각도를 정합니다. 첫 침투로는 처음 생산 건물 쪽 성벽에, 그다음부터는 위쪽 반원 안 무작위 위치에 둡니다.</summary>
         private float AddRoute(bool first)
         {
             float span = MathF.Asin(MathF.Min(1f, (HalfWidth - 80f) / WallRadius)), upwardAngle = -MathF.PI / 2f;
             float best = upwardAngle;
             if (!first)
             {
-                float bestDistance = -1f;
-                for (int i = 0; i < 60; i++)
-                {
-                    float angle = upwardAngle + RandomRange(-span, span);
-                    float nearestDistance = float.MaxValue;
-                    foreach (var route in Routes)
-                    {
-                        nearestDistance = MathF.Min(nearestDistance, MathF.Abs(route.Angle - angle));
-                    }
-
-                    if (nearestDistance > bestDistance)
-                    {
-                        bestDistance = nearestDistance;
-                        best = angle;
-                    }
-                }
+                // 기존 침투로에서 가장 먼 곳을 고르면 침투로가 양 끝으로 갈라져 요새가 흩어지므로 무작위로 둠
+                best = upwardAngle + RandomRange(-span, span);
             }
             else
             {
-                best += RandomRange(-span, span) * .5f;
+                // 첫 침투로는 처음 생산 건물들의 가운데에서 성벽까지 가장 짧은 직선 방향(성벽 원 중심에서 그 점을 지나는 방향)에 둠
+                float x = 0f, y = 0f;
+                int count = 0;
+                foreach (var node in Nodes)
+                {
+                    x += node.Position.X;
+                    y += node.Position.Y;
+                    count++;
+                }
+
+                if (count > 0)
+                {
+                    best = MathF.Atan2(y / count - WallRadius, x / count);
+                    best = MathF.Max(upwardAngle - span, MathF.Min(upwardAngle + span, best));
+                }
+                else
+                {
+                    best += RandomRange(-span, span) * .5f;
+                }
             }
 
             Routes.Add(new Route { Angle = best, Born = ElapsedTime, OpenedWave = first ? -10 : Wave });
             return best;
         }
 
-        private void SpawnProducer(NodeType type)
+        /// <summary>바닥 격자 한 칸의 크기(월드 단위)입니다. 화면의 격자선과 같습니다.</summary>
+        public const float GridCell = 40f;
+
+        /// <summary>
+        /// 생산 건물 하나를 개척지 안 빈 곳에 세웁니다. near가 있으면 그 위치에서 maxDistance 안에만,
+        /// areaHalf가 있으면 개척지 가운데에서 가로·세로 areaHalf 안에만 세웁니다.
+        /// </summary>
+        private void SpawnProducer(NodeType type, Node near = null, float maxDistance = 0f, float areaHalf = 0f)
         {
+            float centerY = Depth * .5f;
             for (int i = 0; i < 120; i++)
             {
-                var position = new Vec2(RandomRange(-HalfWidth + 40f, HalfWidth - 40f), RandomRange(20f, Depth - 30f));
-                if (!Inside(position, 40f) || !FarFromAll(position, 62f))
+                var position = areaHalf > 0f
+                    ? new Vec2(RandomRange(-areaHalf, areaHalf), centerY + RandomRange(-areaHalf, areaHalf))
+                    : new Vec2(RandomRange(-HalfWidth + 40f, HalfWidth - 40f), RandomRange(20f, Depth - 30f));
+                if (near != null)
+                {
+                    // 기준 건물 둘레의 원 안에서 고름. 개척지 판정은 아래에서 같이 함
+                    float angle = RandomRange(0f, MathF.PI * 2f), radius = RandomRange(0f, maxDistance);
+                    position = near.Position + new Vec2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
+                }
+
+                bool outsideArea = areaHalf > 0f && (MathF.Abs(position.X) > areaHalf || MathF.Abs(position.Y - centerY) > areaHalf);
+                if (outsideArea || !Inside(position, 40f) || !FarFromAll(position, 62f))
                 {
                     continue;
                 }
@@ -75,6 +97,16 @@ namespace LineDefense.Core
                 }
 
                 return;
+            }
+
+            // 자리가 없으면 조건을 하나씩 풀어 다시 찾음: 기준 건물 거리 → 가운데 범위 → 개척지 아무 곳
+            if (near != null)
+            {
+                SpawnProducer(type, null, 0f, areaHalf);
+            }
+            else if (areaHalf > 0f)
+            {
+                SpawnProducer(type);
             }
         }
 
@@ -236,9 +268,26 @@ namespace LineDefense.Core
             }
             // 두 후보는 구간 중점에 대해 대칭이라 중심이 구간 위에 있으면 비김. 이때는 기존 모양 유지
             float straightDistance = Vec2.Distance(straight, center), diagonalDistance = Vec2.Distance(diag, center);
-            bendPoint = diagonalDistance > straightDistance + 1f ? diag : straight;
+            bool pickDiagonal = diagonalDistance > straightDistance + 1f;
+            bendPoint = pickDiagonal ? diag : straight;
+            // 노선이 성벽 밖으로 나가지 않게 함. 성벽 원은 볼록해서 꺾임점이 안이면 곡선 전체가 안에 있음.
+            // 고른 쪽이 밖이면 다른 쪽을, 둘 다 밖이면 곧게 이음
+            if (!InsideWall(bendPoint))
+            {
+                var other = pickDiagonal ? straight : diag;
+                if (!InsideWall(other))
+                {
+                    return false;
+                }
+
+                bendPoint = other;
+            }
             return true;
         }
+
+        // 요새는 성벽 원에서 4만큼 바깥에 서므로 그만큼 허용함
+        private static bool InsideWall(Vec2 point) =>
+            point.X * point.X + (point.Y - WallRadius) * (point.Y - WallRadius) <= (WallRadius + 5f) * (WallRadius + 5f);
 
         /// <summary>노선 정거장들의 무게중심입니다. 꺾임점을 바깥으로 고를 때 기준으로 씁니다.</summary>
         public static Vec2 Centroid(IReadOnlyList<Vec2> points)
