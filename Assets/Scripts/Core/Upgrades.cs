@@ -143,7 +143,7 @@ namespace LineDefense.Core
         }
 
         /// <summary>마차의 총 적재량입니다.</summary>
-        public int CartCapacity(Cart cart) => RoundToInt(Balance.CART_BASE_CAP + Balance.STB_CAP_STEP * cart.CapacityLevel);
+        public int CartCapacity(Cart cart) => RoundToInt(UpgradeValue(UpgradeType.CartCapacity, cart.CapacityLevel));
 
         /// <summary>마차의 다음 칸수 업그레이드 비용입니다.</summary>
         public int CartCapacityCost(Cart cart) => UpgradeCost(UpgradeType.CartCapacity, cart.CapacityLevel);
@@ -162,20 +162,46 @@ namespace LineDefense.Core
         }
 
         /// <summary>노선 마차의 이동 속도입니다.</summary>
-        public float CartSpeed(Line line) => Balance.CART_BASE_SPEED * (1f + Balance.STB_SPEED_STEP * StableLevel(line, UpgradeType.CartSpeed));
+        public float CartSpeed(Line line) => UpgradeValue(UpgradeType.CartSpeed, StableLevel(line, UpgradeType.CartSpeed));
 
         /// <summary>노선 마차가 정거장에서 멈추는 시간(초)입니다.</summary>
-        public float CartDwell(Line line) => Balance.DWELL / (1f + Balance.STB_DWELL_STEP * StableLevel(line, UpgradeType.CartDwell));
+        public float CartDwell(Line line) => UpgradeValue(UpgradeType.CartDwell, StableLevel(line, UpgradeType.CartDwell));
 
         /// <summary>마차가 이 정거장에서 멈추는 시간(초)입니다. 창고에서는 WH_DWELL_RATE만큼 줄어듭니다.</summary>
         public float DwellAt(Line line, Node stop) =>
             CartDwell(line) * (stop != null && stop.Type == NodeType.Warehouse ? MathF.Max(0f, Balance.WH_DWELL_RATE) : 1f);
 
         /// <summary>창고의 총 보관 칸 수입니다.</summary>
-        public int WarehouseCapacity(Node warehouse) => RoundToInt(Balance.WH_BASE_CAP + Balance.WH_CAP_STEP * warehouse.StorageLevel);
+        public int WarehouseCapacity(Node warehouse) => RoundToInt(UpgradeValue(UpgradeType.WarehouseCapacity, warehouse.StorageLevel));
 
         /// <summary>창고에 이을 수 있는 노선 수입니다.</summary>
-        public int WarehouseLineLimit(Node warehouse) => RoundToInt(Balance.WH_BASE_LINES + Balance.WH_LINES_STEP * warehouse.LinesLevel);
+        public int WarehouseLineLimit(Node warehouse) => RoundToInt(UpgradeValue(UpgradeType.WarehouseLines, warehouse.LinesLevel));
+
+        /// <summary>
+        /// 업그레이드가 level일 때의 대표 수치입니다. 마차 칸수·이동 속도·상하차 시간(초), 창고 칸·연결 노선 수, 요새 공격력·공격 간격(초).
+        /// 칸 수와 노선 수는 반올림 전 값입니다. 다음 레벨 값을 미리 보일 때도 씁니다.
+        /// </summary>
+        public float UpgradeValue(UpgradeType type, int level)
+        {
+            var balance = Balance;
+            switch (type)
+            {
+                case UpgradeType.CartCapacity:
+                    return balance.CART_BASE_CAP + balance.STB_CAP_STEP * level;
+                case UpgradeType.CartSpeed:
+                    return balance.CART_BASE_SPEED * (1f + balance.STB_SPEED_STEP * level);
+                case UpgradeType.CartDwell:
+                    return balance.DWELL / (1f + balance.STB_DWELL_STEP * level);
+                case UpgradeType.WarehouseCapacity:
+                    return balance.WH_BASE_CAP + balance.WH_CAP_STEP * level;
+                case UpgradeType.WarehouseLines:
+                    return balance.WH_BASE_LINES + balance.WH_LINES_STEP * level;
+                case UpgradeType.FortAttack:
+                    return balance.FORT_ATK * (1f + balance.FORT_ATK_UP_STEP * level);
+                default:
+                    return balance.FORT_CD / (1f + balance.FORT_SPD_UP_STEP * level);
+            }
+        }
 
         /// <summary>업그레이드하지 않은 창고의 보관 칸 수입니다.</summary>
         public int BaseWarehouseCapacity => RoundToInt(Balance.WH_BASE_CAP);

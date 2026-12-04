@@ -69,6 +69,13 @@ namespace LineDefense.View
         /// <summary>새 판을 시작할 때 화면을 성벽 아래 가운데로 되돌립니다.</summary>
         public void ResetScroll() => _hasFocus = false;
 
+        /// <summary>머리말과 꼬리말 사이에 보이는 영역의 가운데가 월드 (x, y)에 오도록 옮깁니다. 범위는 다음 Update가 막습니다.</summary>
+        public void LookAt(float x, float y)
+        {
+            _focusX = x;
+            _focusY += y - (WorldTop + WorldBottom) * 0.5f;
+        }
+
         /// <summary>화면 픽셀만큼 끌어서 스크롤합니다. 끄는 방향으로 땅이 따라 움직입니다.</summary>
         public void Scroll(Vector2 screenDelta)
         {

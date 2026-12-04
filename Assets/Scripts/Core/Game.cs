@@ -188,9 +188,9 @@ namespace LineDefense.Core
 
         // ---------- 파생 수치 ----------
 
-        public float FortAttack(Node fort) => Balance.FORT_ATK * (1f + Balance.FORT_ATK_UP_STEP * fort.AttackLevel);
+        public float FortAttack(Node fort) => UpgradeValue(UpgradeType.FortAttack, fort.AttackLevel);
         public float FortFoodEvery(Node fort) => Balance.FORT_FOOD_EVERY / (1f + Balance.FORT_ATK_UP_SIDE * fort.AttackLevel);
-        public float FortCooldown(Node fort) => Balance.FORT_CD / (1f + Balance.FORT_SPD_UP_STEP * fort.SpeedLevel);
+        public float FortCooldown(Node fort) => UpgradeValue(UpgradeType.FortSpeed, fort.SpeedLevel);
         public float FortShotsPerWeapon(Node fort) => RoundToInt(Balance.SHOTS_PER_WEAPON) / (1f + Balance.FORT_SPD_UP_SIDE * fort.SpeedLevel);
         /// <summary>요새가 지금 낼 수 있는 공격력의 비율(0~1)입니다. 식량 보관 칸이 찬 비율이고, 식량이 없으면 0입니다.</summary>
         public float FortPower(Node fort) => Math.Clamp(fort.Food / (float)Math.Max(1, FortCap), 0f, 1f);

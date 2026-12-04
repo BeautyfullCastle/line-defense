@@ -16,7 +16,14 @@ namespace LineDefense.View.Ui.Proto
             Empty, Food, Weapon, Price, Locked
         }
 
-        private RectTransform _detail;
+        // 하단 띠 = 왼쪽 미니맵 + 오른쪽 상세 패널. 폭은 PPT 픽셀
+        private const float BottomWidth = 1483f, MiniMapWidth = 290f, BottomGap = 8f;
+        private const float DetailPanelWidth = BottomWidth - MiniMapWidth - BottomGap;
+
+        // 상세 패널 오른쪽의 강화 버튼 영역
+        private const float UpgradeGap = 8f;
+
+        private RectTransform _bottom, _detail;
         private int _detailSignature;
         private int _shownCart, _shownCartStable;
 
@@ -34,8 +41,10 @@ namespace LineDefense.View.Ui.Proto
 
         private void BuildDetail()
         {
-            // 패널 안 좌표는 PPT의 왼쪽 위(32, 697) 기준
-            _detail = Area("Detail", new Vector2(0.5f, 0f), 32f, 697f, 1483f, 203f);
+            // 하단 띠 안 좌표는 PPT의 왼쪽 위(32, 697) 기준. 상세 패널 안 좌표는 패널 왼쪽 위 기준
+            _bottom = Area("BottomBar", new Vector2(0.5f, 0f), 32f, 697f, BottomWidth, 203f);
+            BuildMiniMap(_bottom, MiniMapWidth, 203f);
+            _detail = _kit.Node(_bottom, "Detail", MiniMapWidth + BottomGap, 0f, DetailPanelWidth, 203f);
         }
 
         private Node DetailNode()
@@ -112,7 +121,7 @@ namespace LineDefense.View.Ui.Proto
         {
             _detailBindings.Clear();
             ProtoKit.Clear(_detail);
-            var panel = _kit.Box(_detail, 0f, 0f, 1483f, 203f, ProtoKit.Dark);
+            var panel = _kit.Box(_detail, 0f, 0f, DetailPanelWidth, 203f, ProtoKit.Dark);
             panel.raycastTarget = true;
             var root = panel.transform;
 
@@ -174,13 +183,13 @@ namespace LineDefense.View.Ui.Proto
                 BuildCartLoads(loads, line.Carts[shownIndex]);
             }
 
-            var upgrades = Section(root, 891f, 568f, "마구간 강화");
-            BuildUpgradeGrid(upgrades, 38f, node, UpgradeType.CartSpeed, ProtoKit.Amber);
-            BuildUpgradeGrid(upgrades, 303f, node, UpgradeType.CartDwell, ProtoKit.Red);
-            var stats = _kit.Label(root, 1050f, 17f, 296f, 30f, string.Empty, 13, ProtoKit.Edge, TextAnchor.MiddleRight);
-            Bind(_detailBindings, () => SetText(stats, $"왼쪽 속도 {_game.CartSpeed(line):0} · 오른쪽 상하차 {_game.CartDwell(line):0.##}초"));
+            // 마차 칸수는 위의 적재 칸에서 마차마다 직접 사므로 여기에는 마굿간 전체에 드는 강화만 둠
+            var upgrades = Section(root, 891f, 270f, "마구간 강화");
+            float width = UpgradeButtonWidth(270f, 2);
+            UpgradeButton(upgrades, 0, width, node, UpgradeType.CartSpeed, "이동 속도", value => value.ToString("0"));
+            UpgradeButton(upgrades, 1, width, node, UpgradeType.CartDwell, "상하차", value => value.ToString("0.##") + "초");
 
-            _kit.TextButton(root, 1355f, 19f, 104f, 26f, line.Loop ? "순환 해제" : "노선 초기화", 12, ProtoKit.Tray, ProtoKit.Dark, () =>
+            _kit.TextButton(root, 1057f, 19f, 104f, 26f, line.Loop ? "순환 해제" : "노선 초기화", 12, ProtoKit.Tray, ProtoKit.Dark, () =>
             {
                 if (line.Loop)
                 {
@@ -201,12 +210,10 @@ namespace LineDefense.View.Ui.Proto
             Bind(_detailBindings, () => SetText(held,
                 $"식량 {node.Food} · 무기 {node.Weapon}  |  자동 몫 식량 {_game.WarehouseQuota(node, Res.Food)} · 무기 {_game.WarehouseQuota(node, Res.Weapon)}"));
 
-            var upgrades = Section(root, 885f, 574f, "창고 강화");
-            BuildUpgradeGrid(upgrades, 42f, node, UpgradeType.WarehouseCapacity, ProtoKit.Amber);
-            BuildUpgradeGrid(upgrades, 307f, node, UpgradeType.WarehouseLines, ProtoKit.Red);
-            var stats = _kit.Label(root, 1060f, 17f, 399f, 30f, string.Empty, 13, ProtoKit.Edge, TextAnchor.MiddleRight);
-            Bind(_detailBindings, () => SetText(stats,
-                $"왼쪽 적재 {_game.WarehouseCapacity(node)} · 오른쪽 연결 노선 {_game.LineCountWith(node.Id)}/{_game.WarehouseLineLimit(node)}"));
+            var upgrades = Section(root, 891f, 270f, "창고 강화");
+            float width = UpgradeButtonWidth(270f, 2);
+            UpgradeButton(upgrades, 0, width, node, UpgradeType.WarehouseCapacity, "보관 칸", value => Mathf.RoundToInt(value) + "칸");
+            UpgradeButton(upgrades, 1, width, node, UpgradeType.WarehouseLines, "연결 노선", value => Mathf.RoundToInt(value) + "개");
         }
 
         // 마차마다의 탭. 고른 마차의 적재 칸과 칸수 업그레이드만 아래에 보임
@@ -232,27 +239,23 @@ namespace LineDefense.View.Ui.Proto
         {
             int cost = _game.CartCapacityCost(cart);
             int levelsLeft = _game.MaxUpgradeLevel(UpgradeType.CartCapacity) - cart.CapacityLevel;
-            BuildCapacityGrid(tray, 450f, 7, _game.CartCapacity(cart), levelsLeft, _game.Balance.STB_CAP_STEP, cost,
-                () => Buy(cost, () => _game.UpgradeCart(cart)), "BuyCartCapacity",
-                index => LoadState(index, cart.Food, cart.Weapon));
+            BuildCapacityGrid(tray, 450f, 7, _game.CartCapacity(cart), levelsLeft, _game.Balance.STB_CAP_STEP,
+                index => LoadState(index, cart.Food, cart.Weapon), cost, () => Buy(cost, () => _game.UpgradeCart(cart)), "BuyCartCapacity");
         }
 
-        // 창고의 보관 칸. 가격 칸을 사면 적재 수량이 늘어남
-        private void BuildStorage(Transform tray, float trayWidth, Node warehouse)
-        {
-            const UpgradeType Type = UpgradeType.WarehouseCapacity;
-            int levelsLeft = _game.MaxUpgradeLevel(Type) - Game.UpgradeLevel(warehouse, Type);
-            BuildCapacityGrid(tray, trayWidth, 11, _game.WarehouseCapacity(warehouse), levelsLeft, _game.Balance.WH_CAP_STEP,
-                _game.UpgradeCost(Type, Game.UpgradeLevel(warehouse, Type)), () => Upgrade(warehouse, Type), "Buy" + Type,
-                index => LoadState(index, warehouse.Food, warehouse.Weapon));
-        }
+        // 창고의 보관 칸. 칸 수는 강화 버튼으로 늘림
+        private void BuildStorage(Transform tray, float trayWidth, Node warehouse) =>
+            BuildCapacityGrid(tray, trayWidth, 11, _game.WarehouseCapacity(warehouse),
+                _game.MaxUpgradeLevel(UpgradeType.WarehouseCapacity) - Game.UpgradeLevel(warehouse, UpgradeType.WarehouseCapacity),
+                _game.Balance.WH_CAP_STEP, index => LoadState(index, warehouse.Food, warehouse.Weapon));
 
         private static CellState LoadState(int index, int food, int weapon) =>
             index < food ? CellState.Food : index < food + weapon ? CellState.Weapon : CellState.Empty;
 
-        // 한 열에 두 칸씩, 위에서 아래, 왼쪽에서 오른쪽 순서로 놓음. 가진 칸 다음은 가격 칸이고 나머지는 잠긴 칸
+        // 한 열에 두 칸씩, 위에서 아래, 왼쪽에서 오른쪽 순서로 놓음.
+        // buy가 있으면 가진 칸 다음에 가격 칸과 잠긴 칸을 두어 칸을 직접 사게 하고, 없으면 가진 칸만 놓음
         private void BuildCapacityGrid(Transform tray, float trayWidth, int minColumns, int capacity, int levelsLeft, float stepValue,
-            int cost, Action buy, string buyName, Func<int, CellState> ownedState)
+            Func<int, CellState> ownedState, int cost = 0, Action buy = null, string buyName = null)
         {
             int step = Mathf.Max(1, Mathf.RoundToInt(stepValue));
             levelsLeft = Mathf.Max(0, levelsLeft);
@@ -261,7 +264,8 @@ namespace LineDefense.View.Ui.Proto
             int columns = Mathf.Max(minColumns, Mathf.CeilToInt(reachable / 2f));
             float cellWidth = Mathf.Min(CellWidth, (trayWidth - 30f) / columns);
             float left = (trayWidth - cellWidth * columns) * 0.5f;
-            for (int i = 0; i < columns * 2; i++)
+            int count = buy != null ? columns * 2 : capacity;
+            for (int i = 0; i < count; i++)
             {
                 float x = left + i / 2 * cellWidth, y = 15f + i % 2 * CellHeight;
                 if (i < capacity)
@@ -302,10 +306,10 @@ namespace LineDefense.View.Ui.Proto
                 _kit.Label(badge.transform, 0f, 0f, 67f, 21f, "미보유", 10, ProtoKit.Muted, TextAnchor.MiddleCenter, true);
             }
 
-            var upgrades = Section(root, 891f, 568f, "요새 강화");
-            BuildUpgradeGrid(upgrades, 38f, node, UpgradeType.FortAttack, ProtoKit.Red);
-            BuildUpgradeGrid(upgrades, 303f, node, UpgradeType.FortSpeed, ProtoKit.Amber);
-            _kit.Label(root, 1150f, 17f, 309f, 30f, "왼쪽 공격력 · 오른쪽 공격 속도", 13, ProtoKit.Edge, TextAnchor.MiddleRight);
+            var upgrades = Section(root, 891f, 270f, "요새 강화");
+            float width = UpgradeButtonWidth(270f, 2);
+            UpgradeButton(upgrades, 0, width, node, UpgradeType.FortAttack, "공격력", value => HudView.FormatNumber(Mathf.Round(value)));
+            UpgradeButton(upgrades, 1, width, node, UpgradeType.FortSpeed, "공격 간격", value => value.ToString("0.##") + "초");
         }
 
         private void SpecRow(Transform tray, int row, string title, Func<string> value)
@@ -320,39 +324,36 @@ namespace LineDefense.View.Ui.Proto
             }
         }
 
-        // 칸 하나가 강화 한 단계. 위에서 아래, 왼쪽에서 오른쪽 순서로 채움
-        private void BuildUpgradeGrid(Transform tray, float left, Node node, UpgradeType type, Color mark)
+        private static float UpgradeButtonWidth(float trayWidth, int count) => (trayWidth - UpgradeGap * (count + 1)) / count;
+
+        private void UpgradeButton(Transform tray, int slot, float width, Node node, UpgradeType type, string title, Func<float, string> format)
         {
             int level = Game.UpgradeLevel(node, type);
+            UpgradeButton(tray, slot, width, type, title, level, _game.UpgradeCost(type, level), format, () => Upgrade(node, type), "Upgrade" + type);
+        }
+
+        // 강화 한 종류의 버튼 하나. 누르면 한 단계 오르고 같은 자리가 다음 단계 버튼이 됨
+        private void UpgradeButton(Transform tray, int slot, float width, UpgradeType type, string title, int level, int cost,
+            Func<float, string> format, Action buy, string name)
+        {
+            const float Top = 8f, Height = 114f, PriceHeight = 32f;
             int max = _game.MaxUpgradeLevel(type);
-            int columns = Mathf.Max(4, (max + 1) / 2);
-            float width = 226f / columns;
-            for (int column = 0; column < columns; column++)
-            {
-                for (int row = 0; row < 2; row++)
-                {
-                    int index = column * 2 + row;
-                    float x = left + column * width, y = 15f + row * CellHeight;
-                    if (index < level)
-                    {
-                        var filled = Cell(tray, x, y, width, CellState.Empty, null, false, null, "Level" + type);
-                        _kit.Circle(filled.transform, width * 0.5f - 9f, 15f, 18f, mark);
-                    }
-                    else if (index == level && index < max)
-                    {
-                        int cost = _game.UpgradeCost(type, level);
-                        Cell(tray, x, y, width, CellState.Price, cost + "G", _game.Gold < cost, () => Upgrade(node, type), "Upgrade" + type);
-                    }
-                    else if (index < max)
-                    {
-                        Cell(tray, x, y, width, CellState.Empty, null, false, null, "NextLevel");
-                    }
-                    else
-                    {
-                        Cell(tray, x, y, width, CellState.Locked, null, false, () => ShowNotice(LockedUpgradeText), "LockedCell");
-                    }
-                }
-            }
+            bool maxed = level >= max;
+            bool tooExpensive = _game.Gold < cost;
+            float x = UpgradeGap + slot * (width + UpgradeGap);
+            var button = _kit.Box(tray, x, Top, width, Height, ProtoKit.Dark, 9, name);
+            var face = _kit.Box(button.transform, 1.5f, 1.5f, width - 3f, Height - 3f, maxed ? ProtoKit.Soft : Color.white, 8, "Fill");
+            _kit.Label(face.transform, 0f, 3f, width - 3f, 22f, title, 14, ProtoKit.Dark, TextAnchor.MiddleCenter, true);
+            _kit.Label(face.transform, 0f, 25f, width - 3f, 18f, $"Lv {level} / {max}", 11, ProtoKit.Muted);
+            string now = format(_game.UpgradeValue(type, level));
+            _kit.Label(face.transform, 0f, 46f, width - 3f, 26f, maxed ? now : now + " → " + format(_game.UpgradeValue(type, level + 1)), 14,
+                ProtoKit.Dark, TextAnchor.MiddleCenter, true);
+            var price = _kit.Box(face.transform, 5f, Height - 3f - PriceHeight - 5f, width - 13f, PriceHeight,
+                maxed ? ProtoKit.Locked : tooExpensive ? ProtoKit.Edge : ProtoKit.AmberSoft, 6);
+            _kit.Label(price.transform, 0f, 0f, width - 13f, PriceHeight, maxed ? "MAX" : cost + "G", 15,
+                maxed ? ProtoKit.Paper : tooExpensive ? ProtoKit.PriceRed : ProtoKit.Dark, TextAnchor.MiddleCenter, true);
+            // 최대 레벨이면 눌렀을 때 이유를 알림. 한계 돌파 보급으로 최대가 늘면 다시 살 수 있음
+            ProtoKit.Clickable(button, maxed ? () => ShowNotice(LockedUpgradeText) : buy);
         }
 
         private void Upgrade(Node node, UpgradeType type)
@@ -374,7 +375,8 @@ namespace LineDefense.View.Ui.Proto
             }
         }
 
-        private Image Cell(Transform parent, float x, float y, float width, CellState state, string price, bool tooExpensive, Action onClick, string name)
+        // 적재 칸 하나. 가격 칸과 잠긴 칸은 눌러서 사거나 이유를 봄
+        private void Cell(Transform parent, float x, float y, float width, CellState state, string price, bool tooExpensive, Action onClick, string name)
         {
             var fill = state == CellState.Price ? ProtoKit.AmberSoft : state == CellState.Locked ? ProtoKit.Locked : Color.white;
             var border = _kit.Box(parent, x, y, width + 1f, CellHeight + 1f, ProtoKit.Dark, 0, name);
@@ -402,8 +404,6 @@ namespace LineDefense.View.Ui.Proto
             {
                 ProtoKit.Clickable(border, onClick);
             }
-
-            return cell;
         }
 
         private void Cross(Transform parent, float centerX, float centerY, float length, Color color)

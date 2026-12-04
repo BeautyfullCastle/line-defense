@@ -115,7 +115,7 @@ namespace LineDefense.View
             }
 
             // 전략 게임처럼 마우스가 화면 가장자리에 닿으면 그쪽으로 이동. 가장자리에 가까울수록 빠름
-            if (Application.isFocused && !_scrollDragging)
+            if (Application.isFocused && !_scrollDragging && !_ui.Proto.PointerOverMiniMap)
             {
                 float width = _cameraFit.ScreenWidth, height = _cameraFit.ScreenHeight;
                 bool inside = mousePosition.x >= 0f && mousePosition.y >= 0f && mousePosition.x <= width && mousePosition.y <= height;

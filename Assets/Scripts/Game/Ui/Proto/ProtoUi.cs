@@ -112,6 +112,7 @@ namespace LineDefense.View.Ui.Proto
             RefreshSkill();
             RefreshSide();
             RefreshDetail();
+            RefreshMiniMap();
             RefreshNotice(Time.unscaledDeltaTime);
             RefreshPopups();
             RefreshLevelTool();

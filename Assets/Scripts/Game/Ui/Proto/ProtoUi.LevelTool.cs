@@ -93,8 +93,8 @@ namespace LineDefense.View.Ui.Proto
                 _fitted.Add((rect, rect.anchoredPosition));
             }
 
-            _detailRect = _detail;
-            _detailPosition = _detail.anchoredPosition;
+            _detailRect = _bottom;
+            _detailPosition = _bottom.anchoredPosition;
         }
 
         private void BuildLevelTool()
